@@ -577,6 +577,16 @@
       ['Halstead', `${sm.halstead}`, 'var(--cyan)']
     ].map(([l, v, c]) => `<div class="metric-tile"><div class="kpi-label">${l}</div><div class="mval mono" style="color:${c}">${v}</div></div>`).join('');
 
+    window.__CLIFFNET_LAST__ = {
+      code, lang: currentLang, out, alpha, loA, hiA, loB, hiB, logC, risk,
+      think: clean(tArr), answer: clean(aArr), hints: ext.hints, lineNos: ext.lineNos,
+      staticMetrics: sm, classes: MODEL ? MODEL.classes : [],
+      afterCode: null,
+    };
+    if (typeof window.__CLIFFNET_ON_UPDATE__ === 'function') {
+      try { window.__CLIFFNET_ON_UPDATE__(window.__CLIFFNET_LAST__); } catch (e) { console.error(e); }
+    }
+
     document.getElementById('probBars').innerHTML = MODEL.classes.map((cls, i) => `
       <div class="bar-row">
         <span class="mono" style="font-weight:${i === out.bestIdx ? 800 : 500};color:${i === out.bestIdx ? 'var(--lime)' : 'var(--muted)'}">${cls}</span>
@@ -640,18 +650,55 @@
 
   async function loadBenchmarks() {
     try {
-      const [rRes, lRes] = await Promise.all([fetch('./report_v2.json'), fetch('./lm_report.json')]);
+      const [rRes, lRes, v4Res] = await Promise.all([fetch('./report_v2.json'), fetch('./lm_report.json'), fetch('./results_v4.json')]);
       const r = await rRes.json(), lm = await lRes.json();
+      const v4 = v4Res.ok ? await v4Res.json() : null;
       document.getElementById('benchGradBadge').textContent = `Grad Check: ${r.grad_check_max_rel_err.toExponential(2)} | LM: ${lm.grad_check_max_rel_err.toExponential(2)}`;
       const mkRows = (obj) => Object.entries(obj).map(([k, v]) => `<tr><td class="mono">${k}</td><td>${v.mae_alpha ?? '—'}</td><td>${v.r2_alpha ?? '—'}</td><td>${v.mae_beta ?? '—'}</td><td>${v.big_o_acc != null ? (v.big_o_acc * 100).toFixed(1) + '%' : '—'}</td><td>${v.hotspot_top1_pm1 != null ? (v.hotspot_top1_pm1 * 100).toFixed(1) + '%' : '—'}</td></tr>`).join('');
-      document.getElementById('benchContent').innerHTML = `
+      let v4Html = '';
+      if (v4 && Array.isArray(v4.rows)) {
+        const v4Rows = v4.rows.map((row) => row.status !== 'measured'
+          ? `<tr><td class="mono">${esc(row.model)}</td><td colspan="7" style="color:var(--muted)">${esc(row.status)}</td></tr>`
+          : `<tr><td class="mono">${esc(row.model)}</td><td>${row.time_macro_f1.toFixed(3)}</td><td>${row.space_macro_f1.toFixed(3)}</td><td><strong>${row.all_at_1.toFixed(3)}</strong></td><td>${row.knee_bucket_acc.toFixed(3)}</td><td>${row.blame_strict.top1.toFixed(3)} / ${row.blame_loop_nest.top1.toFixed(3)}</td><td>${row.ece_all.toFixed(3)}</td><td>${row.latency_p95_ms.toFixed(2)} ms</td></tr>`).join('');
+        const gbdtRow = v4.rows.find((x) => x.model === 'gbdt_ast_probe');
+        let rcSvg = '';
+        if (gbdtRow && Array.isArray(gbdtRow.risk_coverage)) {
+          const pts = gbdtRow.risk_coverage.slice().sort((a, b) => a.coverage - b.coverage);
+          const W = 440, H = 140, pL = 44, pR = 16, pT = 14, pB = 26;
+          const xS = (c) => pL + c * (W - pL - pR);
+          const yS = (acc) => H - pB - Math.max(0, Math.min(1, acc)) * (H - pT - pB);
+          const line = pts.map((pt) => `${xS(pt.coverage).toFixed(1)},${yS(pt.selective_accuracy).toFixed(1)}`).join(' ');
+          const dots = pts.map((pt) => `<circle cx="${xS(pt.coverage).toFixed(1)}" cy="${yS(pt.selective_accuracy).toFixed(1)}" r="3.5" fill="#a3e635"/>`).join('');
+          rcSvg = `<div class="chart-box" style="margin-top:10px;max-width:540px"><svg viewBox="0 0 ${W} ${H}" width="100%">
+            <line x1="${pL}" y1="${yS(0.5)}" x2="${W-pR}" y2="${yS(0.5)}" stroke="#233043" stroke-dasharray="3 3"/>
+            <line x1="${pL}" y1="${H-pB}" x2="${W-pR}" y2="${H-pB}" stroke="#233043"/>
+            <text x="${pL-6}" y="${yS(0.5)+3}" text-anchor="end" fill="#8ea1b7" font-size="9" font-family="JetBrains Mono">0.50</text>
+            <text x="${pL-6}" y="${yS(1.0)+3}" text-anchor="end" fill="#8ea1b7" font-size="9" font-family="JetBrains Mono">1.00</text>
+            <text x="${xS(0.25)}" y="${H-13}" text-anchor="middle" fill="#8ea1b7" font-size="8.5" font-family="JetBrains Mono">25%</text>
+            <text x="${xS(0.5)}" y="${H-13}" text-anchor="middle" fill="#8ea1b7" font-size="8.5" font-family="JetBrains Mono">50%</text>
+            <text x="${xS(1.0)}" y="${H-13}" text-anchor="end" fill="#8ea1b7" font-size="8.5" font-family="JetBrains Mono">100%</text>
+            <polyline points="${line}" fill="none" stroke="#a3e635" stroke-width="2.4"/>${dots}
+            <text x="${W-pR}" y="${H-2}" text-anchor="end" fill="#8ea1b7" font-size="8.5">Coverage (gbdt_ast_probe) →</text>
+            <text x="${pL}" y="${pT}" fill="#22d3ee" font-size="9">Selective Accuracy ↑</text>
+          </svg></div>`;
+        }
+        const p1 = v4.phase1_hand_adjudicated || {};
+        v4Html = `
+          <h3 style="margin:0 0 6px;color:var(--lime)">v4.0 Empirical Oracle Benchmark — Held-Out Repo Split (n=${v4.split_counts.test} unseen functions)</h3>
+          <p style="margin:0 0 8px;font-size:12px;color:#cbd5e1">Repos: <code>train</code>=${esc((v4.repos_per_split.train||[]).join(', '))} · <code>test</code>=${esc((v4.repos_per_split.test||[]).join(', '))} · Phase 1 hand-adjudicated: Time <strong>${((p1.oracle_human_time_agreement||0)*100).toFixed(0)}%</strong>, Space <strong>${((p1.oracle_human_space_agreement||0)*100).toFixed(0)}%</strong>, 2-run repro <strong>${((p1.two_run_exact_reproducibility||0)*100).toFixed(0)}%</strong>.</p>
+          <div class="table-wrap"><table><thead><tr><th>Model</th><th>Time F1</th><th>Space F1</th><th>All@1</th><th>Knee</th><th>Blame T1 (S/N)</th><th>ECE</th><th>p95</th></tr></thead><tbody>${v4Rows}</tbody></table></div>
+          ${rcSvg}
+          <hr style="border:none;border-top:1px solid var(--line);margin:20px 0" />`;
+      }
+      document.getElementById('benchContent').innerHTML = `${v4Html}
+        <h3 style="margin:0 0 6px;color:var(--cyan)">v2.0 AST Self-Attention + CliffLM v1.0 Micro-LLM</h3>
         <p><strong>CliffNet v2:</strong> ${r.parameters.toLocaleString()} params · Trained in ${r.train_seconds}s on CPU · Temp=${r.conformal_calibration.temperature} (ECE: ${r.conformal_calibration.ece_before} → ${r.conformal_calibration.ece_after})</p>
         <p><strong>CliffLM v1:</strong> ${lm.parameters.toLocaleString()} params · ${lm.n_heads} causal heads · Vocab ${lm.vocab_size} · Val Exact Match ${(lm.val_exact_match * 100).toFixed(1)}% · Val Token Acc ${(lm.val_token_accuracy * 100).toFixed(1)}% · Trained in ${lm.train_seconds}s</p>
         <h4 style="margin:14px 0 4px">In-Distribution Test (n=${r.in_distribution_test.CliffNet_Full.n})</h4>
         <div class="table-wrap"><table><thead><tr><th>Model</th><th>MAE(<span style="text-transform:none">α</span>)</th><th>R²(<span style="text-transform:none">α</span>)</th><th>MAE(<span style="text-transform:none">β</span>)</th><th>Big-O</th><th>Hotspot ±1 ln</th></tr></thead><tbody>${mkRows(r.in_distribution_test)}</tbody></table></div>
         <h4 style="margin:14px 0 4px">Out-of-Distribution Unseen Families (n=${r.ood_unseen_families.CliffNet_Full.n})</h4>
         <div class="table-wrap"><table><thead><tr><th>Model</th><th>MAE(<span style="text-transform:none">α</span>)</th><th>R²(<span style="text-transform:none">α</span>)</th><th>MAE(<span style="text-transform:none">β</span>)</th><th>Big-O</th><th>Hotspot ±1 ln</th></tr></thead><tbody>${mkRows(r.ood_unseen_families)}</tbody></table></div>
-        <p style="font-size:11.5px;color:var(--muted);margin-top:12px">Honest note: Split-conformal intervals guarantee nominal 90% coverage on exchangeable (ID) programs; coverage narrows under unseen OOD family shift. CliffLM is a specialized domain reasoning micro-LLM trained solely from scratch on structured scaling-law traces.</p>`;
+        <p style="font-size:11.5px;color:var(--muted);margin-top:12px">Honest note: Split-conformal intervals guarantee nominal 90% coverage on exchangeable (ID) programs; coverage narrows under unseen OOD family shift. CliffLM is a specialized domain reasoning micro-LLM (39,933 params) trained solely from scratch on structured scaling-law traces. Qwen2.5-Coder-1.5B zero-shot/LoRA rows are honestly marked blocked_no_local_llm_runtime.</p>`;
     } catch {
       document.getElementById('benchContent').textContent = 'Benchmarks unavailable.';
     }
@@ -700,8 +747,34 @@
       analyzeAndRender();
     });
 
+    window.__CLIFFNET_ENGINE__ = {
+      isReady: () => Boolean(MODEL),
+      analyzeSnippet: (code, lang) => {
+        const ext = extractFeatures(code, lang);
+        const out = forwardCliffNet(ext.features);
+        return { ext, out };
+      },
+      setCodeAndRun: (code, lang) => {
+        if (lang && document.querySelector(`.lang-pill[data-lang="${lang}"]`)) {
+          document.querySelectorAll('.lang-pill').forEach((b) => b.classList.remove('active'));
+          document.querySelector(`.lang-pill[data-lang="${lang}"]`).classList.add('active');
+          currentLang = lang;
+          renderPresets();
+        }
+        document.getElementById('codeInput').value = code;
+        analyzeAndRender();
+      },
+      rerun: () => analyzeAndRender(),
+      fmtN, cliffN, esc,
+    };
+
     renderPresets();
-    analyzeAndRender();
+    if (typeof window.__CLIFFNET_HYDRATE_HASH__ === 'function') {
+      const hydrated = window.__CLIFFNET_HYDRATE_HASH__();
+      if (!hydrated) analyzeAndRender();
+    } else {
+      analyzeAndRender();
+    }
     loadBenchmarks();
   }
 
