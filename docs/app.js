@@ -3,54 +3,20 @@
   const PRESETS = {
     python: [
       {
-        label: 'Triple Nested Loop (O(n³))',
-        code: `def triples(arr):\n    n = len(arr)\n    total = 0\n    for i in range(n):\n        for j in range(n):\n            for k in range(n):\n                total += (arr[i] + arr[j] + arr[k]) & 1\n    return total`
+        label: 'triple_sum',
+        code: `def triple_sum(arr):\n    n = len(arr)\n    total = 0\n    for i in range(n):\n        for j in range(n):\n            for k in range(n):\n                total += arr[i] + arr[j] + arr[k]\n    return total`
       },
       {
-        label: 'Hidden `in list` Trap',
+        label: 'dedup',
         code: `def dedup(items):\n    seen = []\n    for x in items:\n        if x not in seen:\n            seen.append(x)\n    return len(seen)`
       },
       {
-        label: 'pop(0) Queue Trap',
+        label: 'drain',
         code: `def drain(nums):\n    buf = list(nums)\n    total = 0\n    while len(buf) > 0:\n        total += buf.pop(0)\n    return total`
       },
       {
-        label: 'String += Quadratic',
-        code: `def join_chars(arr):\n    s = ''\n    for x in arr:\n        s += 'a'\n    return len(s)`
-      },
-      {
-        label: 'Naive Fibonacci',
-        code: `def solve(arr):\n    def fib(k):\n        if k <= 1:\n            return k\n        return fib(k - 1) + fib(k - 2)\n    return fib(len(arr))`
-      },
-      {
-        label: 'Memoized Fib (capped)',
-        code: `from functools import lru_cache\ndef solve(arr):\n    @lru_cache(maxsize=None)\n    def fib(k):\n        if k <= 1:\n            return k\n        return fib(k - 1) + fib(k - 2)\n    return fib(min(len(arr), 30))`
-      },
-      {
-        label: 'Binary Search',
-        code: `def search(arr):\n    lo, hi = 0, len(arr) - 1\n    target = arr[-1] + 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if arr[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return lo`
-      }
-    ],
-    js: [
-      {
-        label: 'JS includes() in loop',
-        code: `function dedup(items) {\n  const seen = [];\n  for (const x of items) {\n    if (!seen.includes(x)) {\n      seen.push(x);\n    }\n  }\n  return seen.length;\n}`
-      },
-      {
-        label: 'JS shift() queue trap',
-        code: `function drain(arr) {\n  const q = [...arr];\n  let sum = 0;\n  while (q.length > 0) {\n    sum += q.shift();\n  }\n  return sum;\n}`
-      }
-    ],
-    java: [
-      {
-        label: 'Java contains() in loop',
-        code: `int countUnique(List<Integer> items) {\n  List<Integer> seen = new ArrayList<>();\n  for (int x : items) {\n    if (!seen.contains(x)) {\n      seen.add(x);\n    }\n  }\n  return seen.size();\n}`
-      }
-    ],
-    cpp: [
-      {
-        label: 'C++ nested loop',
-        code: `int pairs(const vector<int>& a) {\n  int s = 0;\n  for (int i = 0; i < a.size(); i++) {\n    for (int j = 0; j < a.size(); j++) {\n      s += a[i] ^ a[j];\n    }\n  }\n  return s;\n}`
+        label: 'lower_bound',
+        code: `def lower_bound(arr):\n    lo, hi = 0, len(arr) - 1\n    target = arr[-1] + 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if arr[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return lo`
       }
     ]
   };
@@ -540,44 +506,60 @@
     </svg>`;
   }
 
+  let activeCode = '';
+  const getCode = () => {
+    const el = document.getElementById('codeInput');
+    return el ? el.value : activeCode;
+  };
+  const setCode = (c) => {
+    activeCode = c;
+    const el = document.getElementById('codeInput');
+    if (el) el.value = c;
+  };
+
   function streamTokens(thinkStr, ansStr) {
     if (streamTimer) clearInterval(streamTimer);
     const tEl = document.getElementById('lmThinkText');
     const aEl = document.getElementById('lmAnswerText');
-    tEl.innerHTML = ''; aEl.innerHTML = '';
+    const cur = document.getElementById('lmCursor');
+    if (tEl) tEl.textContent = '';
+    if (aEl) aEl.textContent = '';
+    if (cur) cur.style.display = 'inline-block';
     const tWords = thinkStr ? thinkStr.split(' ') : [];
     const aWords = ansStr ? ansStr.split(' ') : [];
     const all = [...tWords.map((w) => ['t', w]), ...aWords.map((w) => ['a', w])];
     let i = 0;
     streamTimer = setInterval(() => {
-      if (i >= all.length) { clearInterval(streamTimer); streamTimer = null; return; }
+      if (i >= all.length) {
+        clearInterval(streamTimer);
+        streamTimer = null;
+        if (cur) cur.style.display = 'none';
+        return;
+      }
       const [kind, w] = all[i++];
-      if (kind === 't') tEl.textContent += (tEl.textContent ? ' ' : '') + w;
-      else aEl.textContent += (aEl.textContent ? ' ' : '') + w;
-    }, 28);
+      if (kind === 't' && tEl) tEl.textContent += (tEl.textContent ? ' ' : '') + w;
+      else if (aEl) aEl.textContent += (aEl.textContent ? ' ' : '') + w;
+    }, 24);
   }
 
   function analyzeAndRender() {
     if (!MODEL) return;
-    const code = document.getElementById('codeInput').value;
+    const code = getCode();
     const t0 = performance.now();
     const ext = extractFeatures(code, currentLang);
     const out = forwardCliffNet(ext.features);
 
-    const calA = parseFloat(document.getElementById('calAlpha').value);
-    const calC = parseFloat(document.getElementById('calLogC').value);
-    const alpha = Number.isFinite(calA) ? Math.max(0, Math.min(3.8, calA)) : out.alpha;
-    const logC = Number.isFinite(calC) ? calC : out.log10_c;
+    const alpha = out.alpha;
+    const logC = out.log10_c;
 
-    const qA = MODEL.conformal.alpha_q90 || 0.2;
-    const qB = MODEL.conformal.beta_q90 || 0.15;
+    const qA = MODEL.conformal.alpha_q90 || 0.097;
+    const qB = MODEL.conformal.beta_q90 || 0.08;
     const loA = Math.max(0, alpha - qA), hiA = Math.min(3.8, alpha + qA);
     const loB = Math.max(0, out.beta - qB), hiB = Math.min(2.8, out.beta + qB);
     const risk = (out.bigO === 'O(2^n)' || out.bigO === 'O(n^3)' || alpha >= 2.5) ? 'critical'
       : (out.bigO === 'O(n^2)' || alpha >= 1.65) ? 'high'
       : (out.bigO === 'O(n log n)' || alpha >= 1.08) ? 'moderate' : 'low';
 
-    // CliffLM causal Transformer generation
     const promptToks = buildLmPrompt({ ...out, alpha }, ext.hints, ext.hasMemo, ext.hasHalvingAny, risk);
     const tapeEl = document.getElementById('lmTokenTape');
     if (tapeEl) {
@@ -601,34 +583,26 @@
     const clean = (arr) => arr.join(' ').replace(/ \./g, '.').replace(/ ,/g, ',').trim();
     streamTokens(clean(tArr), clean(aArr));
 
-    document.getElementById('inferTime').textContent = `${dt.toFixed(2)} ms · local`;
-    const bigODisp = out.bigO.replace('^2', '²').replace('^3', '³');
+    const infEl = document.getElementById('inferTime');
+    if (infEl) infEl.textContent = `${dt.toFixed(2)} ms`;
+    const bigODisp = out.bigO.replace('^2', '²').replace('^3', '³').replace('^n', 'ⁿ');
     document.getElementById('kpiBigO').textContent = bigODisp;
-    document.getElementById('kpiConf').textContent = `${(out.conf * 100).toFixed(1)}% calibrated`;
     const confBar = document.getElementById('confMeterFill');
-    if (confBar) confBar.style.width = `${Math.max(4, Math.min(100, out.conf * 100)).toFixed(1)}%`;
+    if (confBar) confBar.style.width = `${Math.max(3, Math.min(100, out.conf * 100)).toFixed(1)}%`;
     document.getElementById('kpiAlpha').textContent = alpha.toFixed(2);
-    document.getElementById('kpiAlphaBand').textContent = `[${loA.toFixed(2)}, ${hiA.toFixed(2)}] 90% CI`;
+    document.getElementById('kpiAlphaBand').textContent = `90% CI [${loA.toFixed(2)}, ${hiA.toFixed(2)}]`;
     document.getElementById('kpiBeta').textContent = out.beta.toFixed(2);
-    document.getElementById('kpiBetaBand').textContent = `[${loB.toFixed(2)}, ${hiB.toFixed(2)}] 90% CI`;
+    document.getElementById('kpiBetaBand').textContent = `90% CI [${loB.toFixed(2)}, ${hiB.toFixed(2)}]`;
     document.getElementById('trustConf').textContent = `${(out.conf * 100).toFixed(1)}%`;
     document.getElementById('trustEntropy').textContent = out.entropy.toFixed(2);
     const entFill = document.getElementById('entropyMeterFill');
-    if (entFill) entFill.style.width = `${Math.max(4, Math.min(100, out.entropy * 100)).toFixed(1)}%`;
+    if (entFill) entFill.style.width = `${Math.max(3, Math.min(100, out.entropy * 100)).toFixed(1)}%`;
     const tt = document.getElementById('trustTier');
     tt.textContent = out.trust.toUpperCase();
-    tt.style.color = out.trust === 'high' ? 'var(--emerald)' : out.trust === 'moderate' ? 'var(--amber)' : 'var(--coral)';
-    const n1sCliff = cliffN(alpha, logC, 1.0);
-    const cliffChip = document.getElementById('verdictCliffVal');
-    if (cliffChip) cliffChip.textContent = n1sCliff === null ? 'No cliff' : `N* ≈ ${fmtN(n1sCliff)}`;
-
-    const rp = document.getElementById('riskPill');
-    rp.className = `risk-pill risk-${risk}`;
-    rp.textContent = `${risk} risk`;
-
-    document.getElementById('cliffsRow').innerHTML = [
-      { label: '100 ms SLA', s: 0.1 }, { label: '1 sec SLA', s: 1.0 }, { label: '10 sec SLA', s: 10.0 }
-    ].map(({ label, s }) => `<div class="cliff"><div class="sla">${label}</div><div class="nval mono">${fmtN(cliffN(alpha, logC, s))}</div><div class="band">safe: ${fmtN(cliffN(hiA, logC, s))}</div></div>`).join('');
+    const badge = document.getElementById('trustBadgeBox');
+    if (badge) {
+      badge.dataset.tier = out.trust;
+    }
 
     const slaLbl = activeSlaBudget === 0.1 ? '100 ms' : activeSlaBudget === 10.0 ? '10 s' : '1 s';
     const slaN = cliffN(alpha, logC, activeSlaBudget);
@@ -644,46 +618,35 @@
     if (hintInline) {
       if (ext.hints.length > 0) {
         hintInline.textContent = `L${ext.hints[0].line}: ${ext.hints[0].message}`;
-        hintInline.style.display = 'flex';
       } else {
-        hintInline.textContent = `No hidden quadratic or exponential trap detected in this snippet.`;
-        hintInline.style.display = 'flex';
+        hintInline.textContent = `No hidden quadratic or exponential trap detected.`;
       }
     }
 
+    const nLines = code.split('\n').length;
+    const fnM = code.match(/def\s+([a-zA-Z_]\w*)/);
     const srcMeta = document.getElementById('sourceFileMeta');
-    if (srcMeta) {
-      const nLines = code.split('\n').length;
-      const fnM = code.match(/(?:def|function)\s+([a-zA-Z_]\w*)/);
-      srcMeta.textContent = `SOURCE · ${(fnM ? fnM[1] : currentLang).toUpperCase()}.${currentLang === 'python' ? 'PY' : currentLang === 'js' ? 'JS' : currentLang === 'java' ? 'JAVA' : 'CPP'} · ${nLines} lines`;
-    }
+    if (srcMeta) srcMeta.textContent = `SOURCE · ${(fnM ? fnM[1] : 'snippet').toUpperCase()}.PY`;
+    const srcSub = document.getElementById('sourceFileSub');
+    if (srcSub) srcSub.textContent = `Python · ${nLines} lines · AST encoder`;
 
     const sm = computeStaticMetrics(code);
+    const maxLoop = ext.hints.length && /triple/i.test(ext.hints[0].message) ? 3 : (ext.hints.length ? 2 : 1);
     document.getElementById('staticMetrics').innerHTML = [
-      ['Cyclomatic', `${sm.cc} (${sm.ccGrade})`, 'var(--ink)'],
-      ['Cognitive', `${sm.cog}`, sm.cog > 10 ? 'var(--amber)' : 'var(--emerald)'],
-      ['Maintain.', `${sm.mi} (${sm.miGrade})`, sm.mi >= 80 ? 'var(--emerald)' : 'var(--amber)'],
-      ['Halstead', `${sm.halstead}`, 'var(--cyan)']
-    ].map(([l, v, c]) => `<div class="metric-tile"><div class="kpi-label">${l}</div><div class="mval mono" style="color:${c}">${v}</div></div>`).join('');
-
-    window.__CLIFFNET_LAST__ = {
-      code, lang: currentLang, out, alpha, loA, hiA, loB, hiB, logC, risk,
-      think: clean(tArr), answer: clean(aArr), hints: ext.hints, lineNos: ext.lineNos,
-      staticMetrics: sm, classes: MODEL ? MODEL.classes : [],
-      afterCode: null,
-    };
-    if (typeof window.__CLIFFNET_ON_UPDATE__ === 'function') {
-      try { window.__CLIFFNET_ON_UPDATE__(window.__CLIFFNET_LAST__); } catch (e) { console.error(e); }
-    }
+      ['CYCLOMATIC', `${sm.cc}`, 'McCabe', 'var(--ink)'],
+      ['COGNITIVE', `${sm.cog}`, `nesting depth ${maxLoop}`, 'var(--ink)'],
+      ['MAINTAINABILITY', `${sm.mi}`, `grade ${sm.miGrade}`, 'var(--accent)'],
+      ['HALSTEAD', `${sm.halstead}`, 'volume', 'var(--ink)']
+    ].map(([l, v, sub, c]) => `<div class="metric-tile"><div class="kpi-label">${l}</div><div class="mval mono num" style="color:${c}">${v}</div><div class="msub">${sub}</div></div>`).join('');
 
     document.getElementById('probBars').innerHTML = MODEL.classes.map((cls, i) => {
       const disp = cls.replace('^2', '²').replace('^3', '³').replace('^n', 'ⁿ');
       const pct = out.probs[i] * 100;
       const win = i === out.bestIdx;
       return `<div class="bar-row">
-        <span class="mono" style="font-weight:${win ? 800 : 500};color:${win ? 'var(--ink)' : 'var(--muted)'}">${disp}</span>
-        <div class="bar-track"><div class="bar-fill${win ? ' win' : ''}" style="width:${Math.max(1, pct).toFixed(1)}%"></div></div>
-        <span class="mono num" style="text-align:right;font-weight:${win ? 800 : 500};color:${win ? 'var(--accent)' : 'var(--muted)'}">${pct >= 1 ? pct.toFixed(1) : pct.toFixed(3)}%</span>
+        <span class="mono" style="font-weight:${win ? 700 : 400};color:${win ? 'var(--ink)' : 'var(--muted)'}">${disp}</span>
+        <div class="bar-track"><div class="bar-fill${win ? ' win' : ''}" style="width:${Math.max(0.8, pct).toFixed(1)}%"></div></div>
+        <span class="mono num" style="text-align:right;font-weight:${win ? 700 : 400};color:${win ? 'var(--accent)' : 'var(--muted)'}">${pct >= 1 ? pct.toFixed(1) : pct.toFixed(2)}%</span>
       </div>`;
     }).join('');
 
@@ -693,37 +656,28 @@
     document.getElementById('heatView').innerHTML = code.split('\n').map((txt, idx) => {
       const ln = idx + 1, sc = ls[ln] || 0, ratio = sc / maxS, barW = Math.round(ratio * 100);
       const hot = ratio >= 0.72 && sc > 0.05;
-      const bg = hot ? `rgba(var(--accent-rgb),0.16)` : (sc > 0.04 ? `rgba(var(--accent-rgb),${(ratio * 0.1).toFixed(3)})` : 'transparent');
-      const edge = hot ? 'border-left:2.5px solid var(--accent);' : 'border-left:2.5px solid transparent;';
+      const bg = hot ? `rgba(93,242,168,0.12)` : (sc > 0.08 ? `rgba(93,242,168,${(ratio * 0.07).toFixed(3)})` : 'transparent');
+      const edge = hot ? 'border-left:2px solid var(--accent);' : 'border-left:2px solid transparent;';
       return `<div class="heat-line" style="background:${bg};${edge}">
         <span class="heat-ln">${ln}</span>
         <span class="heat-code">${highlightCode(txt || ' ')}</span>
-        <span class="heat-meter"><span class="heat-bar"><span style="width:${barW}%;background:${hot ? 'var(--accent)' : 'rgba(var(--accent-rgb),0.55)'}"></span></span><span class="heat-pct mono num" style="color:${hot ? 'var(--accent)' : 'var(--muted)'}">${Math.round(sc * 100)}%</span></span>
+        <span class="heat-meter"><span class="heat-bar"><span style="width:${barW}%;background:${hot ? 'var(--accent)' : 'rgba(93,242,168,0.52)'}"></span></span><span class="heat-pct mono num" style="color:${hot ? 'var(--accent)' : 'var(--muted)'}">${Math.round(sc * 100)}%</span></span>
       </div>`;
     }).join('');
 
-    document.getElementById('hintsBox').innerHTML = ext.hints.length > 0
-      ? ext.hints.map((h) => `<div class="hint ${h.severity}"><strong>L${h.line}:</strong> ${esc(h.message)}</div>`).join('')
-      : `<div class="hint" style="border-left-color:var(--lime);background:rgba(163,230,53,0.08)">No hidden quadratic or exponential trap detected.</div>`;
-
-    // Before -> After auto-optimizer diff + speedup proof
     const opt = autoOptimize(code, currentLang);
-    const card = document.getElementById('autoFixCard');
-    if (opt.changed) {
-      lastAutoFixCode = opt.optimizedCode;
-      const afterExt = extractFeatures(opt.optimizedCode, currentLang);
-      const afterOut = forwardCliffNet(afterExt.features);
-      const logDiff = Math.max(-4, Math.min(7, (logC + alpha * 4) - (afterOut.log10_c + afterOut.alpha * 4)));
-      const sp = 10 ** logDiff;
-      document.getElementById('speedupBadge').textContent = sp >= 1.5 ? `${sp >= 1000 ? (sp / 1000).toFixed(1) + 'K' : sp.toFixed(1)}× faster @ 10K` : `${out.bigO} → ${afterOut.bigO}`;
-      document.getElementById('fixNotes').textContent = opt.fixes.join(' ');
-      document.getElementById('diffBox').innerHTML = opt.diff.map((ln) =>
-        `<div class="${ln.startsWith('+') && !ln.startsWith('+++') ? 'diff-add' : ln.startsWith('-') && !ln.startsWith('---') ? 'diff-rem' : 'diff-hdr'}">${esc(ln)}</div>`
-      ).join('');
-      card.style.display = 'block';
-    } else {
-      lastAutoFixCode = null;
-      card.style.display = 'none';
+    const fixBar = document.getElementById('inlineAutoFix');
+    if (fixBar) {
+      if (opt.changed) {
+        lastAutoFixCode = opt.optimizedCode;
+        fixBar.style.display = 'block';
+        document.getElementById('inlineFixDiff').innerHTML = opt.diff.map((ln) =>
+          `<div class="${ln.startsWith('+') && !ln.startsWith('+++') ? 'diff-add' : ln.startsWith('-') && !ln.startsWith('---') ? 'diff-rem' : 'diff-hdr'}">${esc(ln)}</div>`
+        ).join('');
+      } else {
+        lastAutoFixCode = null;
+        fixBar.style.display = 'none';
+      }
     }
   }
 
@@ -738,12 +692,12 @@
       b.addEventListener('click', () => {
         row.querySelectorAll('.pill').forEach((x) => x.classList.remove('active'));
         b.classList.add('active');
-        document.getElementById('codeInput').value = pr.code;
+        setCode(pr.code);
         analyzeAndRender();
       });
       row.appendChild(b);
     });
-    document.getElementById('codeInput').value = PRESETS[currentLang][0].code;
+    setCode(PRESETS[currentLang][0].code);
   }
 
   async function loadBenchmarks() {
@@ -774,7 +728,7 @@
         if (hAcc) hAcc.textContent = `${(idF.big_o_acc * 100).toFixed(0)}%`;
         if (hCov) hCov.textContent = `${(idF.conformal_cov_alpha90 * 100).toFixed(1)}%`;
         const bStatus = document.getElementById('benchLiveStatus');
-        if (bStatus) bStatus.textContent = 'live · report_v2.json loaded';
+        if (bStatus) bStatus.textContent = 'live · report_v2.json fetched from GitHub Pages';
       }
       const probFoot = document.getElementById('probEceFoot');
       if (probFoot) {
@@ -785,101 +739,20 @@
         const vEl = document.getElementById('verdictTauLabel');
         if (vEl) vEl.textContent = `temperature τ = ${cc.temperature}`;
       }
-      document.getElementById('benchGradBadge').textContent = `Grad Check: ${r.grad_check_max_rel_err.toExponential(2)} | LM: ${lm.grad_check_max_rel_err.toExponential(2)}`;
-      const mkRows = (obj) => Object.entries(obj).map(([k, v]) => `<tr><td class="mono">${k}</td><td>${v.mae_alpha ?? '—'}</td><td>${v.r2_alpha ?? '—'}</td><td>${v.mae_beta ?? '—'}</td><td>${v.big_o_acc != null ? (v.big_o_acc * 100).toFixed(1) + '%' : '—'}</td><td>${v.hotspot_top1_pm1 != null ? (v.hotspot_top1_pm1 * 100).toFixed(1) + '%' : '—'}</td></tr>`).join('');
-      let v4Html = '';
-      if (v4 && Array.isArray(v4.rows)) {
-        const v4Rows = v4.rows.map((row) => row.status !== 'measured'
-          ? `<tr><td class="mono">${esc(row.model)}</td><td colspan="7" style="color:var(--muted)">${esc(row.status)}</td></tr>`
-          : `<tr><td class="mono">${esc(row.model)}</td><td>${row.time_macro_f1.toFixed(3)}</td><td>${row.space_macro_f1.toFixed(3)}</td><td><strong>${row.all_at_1.toFixed(3)}</strong></td><td>${row.knee_bucket_acc.toFixed(3)}</td><td>${row.blame_strict.top1.toFixed(3)} / ${row.blame_loop_nest.top1.toFixed(3)}</td><td>${row.ece_all.toFixed(3)}</td><td>${row.latency_p95_ms.toFixed(2)} ms</td></tr>`).join('');
-        const gbdtRow = v4.rows.find((x) => x.model === 'gbdt_ast_probe');
-        let rcSvg = '';
-        if (gbdtRow && Array.isArray(gbdtRow.risk_coverage)) {
-          const pts = gbdtRow.risk_coverage.slice().sort((a, b) => a.coverage - b.coverage);
-          const W = 440, H = 140, pL = 44, pR = 16, pT = 14, pB = 26;
-          const xS = (c) => pL + c * (W - pL - pR);
-          const yS = (acc) => H - pB - Math.max(0, Math.min(1, acc)) * (H - pT - pB);
-          const line = pts.map((pt) => `${xS(pt.coverage).toFixed(1)},${yS(pt.selective_accuracy).toFixed(1)}`).join(' ');
-          const dots = pts.map((pt) => `<circle cx="${xS(pt.coverage).toFixed(1)}" cy="${yS(pt.selective_accuracy).toFixed(1)}" r="3.5" fill="#a3e635"/>`).join('');
-          rcSvg = `<div class="chart-box" style="margin-top:10px;max-width:540px"><svg viewBox="0 0 ${W} ${H}" width="100%">
-            <line x1="${pL}" y1="${yS(0.5)}" x2="${W-pR}" y2="${yS(0.5)}" stroke="#233043" stroke-dasharray="3 3"/>
-            <line x1="${pL}" y1="${H-pB}" x2="${W-pR}" y2="${H-pB}" stroke="#233043"/>
-            <text x="${pL-6}" y="${yS(0.5)+3}" text-anchor="end" fill="#8ea1b7" font-size="9" font-family="JetBrains Mono">0.50</text>
-            <text x="${pL-6}" y="${yS(1.0)+3}" text-anchor="end" fill="#8ea1b7" font-size="9" font-family="JetBrains Mono">1.00</text>
-            <text x="${xS(0.25)}" y="${H-13}" text-anchor="middle" fill="#8ea1b7" font-size="8.5" font-family="JetBrains Mono">25%</text>
-            <text x="${xS(0.5)}" y="${H-13}" text-anchor="middle" fill="#8ea1b7" font-size="8.5" font-family="JetBrains Mono">50%</text>
-            <text x="${xS(1.0)}" y="${H-13}" text-anchor="end" fill="#8ea1b7" font-size="8.5" font-family="JetBrains Mono">100%</text>
-            <polyline points="${line}" fill="none" stroke="#a3e635" stroke-width="2.4"/>${dots}
-            <text x="${W-pR}" y="${H-2}" text-anchor="end" fill="#8ea1b7" font-size="8.5">Coverage (gbdt_ast_probe) →</text>
-            <text x="${pL}" y="${pT}" fill="#22d3ee" font-size="9">Selective Accuracy ↑</text>
-          </svg></div>`;
-        }
-        const p1 = v4.phase1_hand_adjudicated || {};
-        v4Html = `
-          <h3 style="margin:0 0 6px;color:var(--lime)">v4.0 Empirical Oracle Benchmark — Held-Out Repo Split (n=${v4.split_counts.test} unseen functions)</h3>
-          <p style="margin:0 0 8px;font-size:12px;color:#cbd5e1">Repos: <code>train</code>=${esc((v4.repos_per_split.train||[]).join(', '))} · <code>test</code>=${esc((v4.repos_per_split.test||[]).join(', '))} · Phase 1 hand-adjudicated: Time <strong>${((p1.oracle_human_time_agreement||0)*100).toFixed(0)}%</strong>, Space <strong>${((p1.oracle_human_space_agreement||0)*100).toFixed(0)}%</strong>, 2-run repro <strong>${((p1.two_run_exact_reproducibility||0)*100).toFixed(0)}%</strong>.</p>
-          <div class="table-wrap"><table><thead><tr><th>Model</th><th>Time F1</th><th>Space F1</th><th>All@1</th><th>Knee</th><th>Blame T1 (S/N)</th><th>ECE</th><th>p95</th></tr></thead><tbody>${v4Rows}</tbody></table></div>
-          ${rcSvg}
-          <hr style="border:none;border-top:1px solid var(--line);margin:20px 0" />`;
-      }
-      document.getElementById('benchContent').innerHTML = `${v4Html}
-        <h3 style="margin:0 0 6px;color:var(--cyan)">v2.0 AST Self-Attention + CliffLM v1.0 Micro-LLM</h3>
-        <p><strong>CliffNet v2:</strong> ${r.parameters.toLocaleString()} params · Trained in ${r.train_seconds}s on CPU · Temp=${r.conformal_calibration.temperature} (ECE: ${r.conformal_calibration.ece_before} → ${r.conformal_calibration.ece_after})</p>
-        <p><strong>CliffLM v1:</strong> ${lm.parameters.toLocaleString()} params · ${lm.n_heads} causal heads · Vocab ${lm.vocab_size} · Val Exact Match ${(lm.val_exact_match * 100).toFixed(1)}% · Val Token Acc ${(lm.val_token_accuracy * 100).toFixed(1)}% · Trained in ${lm.train_seconds}s</p>
-        <h4 style="margin:14px 0 4px">In-Distribution Test (n=${r.in_distribution_test.CliffNet_Full.n})</h4>
-        <div class="table-wrap"><table><thead><tr><th>Model</th><th>MAE(<span style="text-transform:none">α</span>)</th><th>R²(<span style="text-transform:none">α</span>)</th><th>MAE(<span style="text-transform:none">β</span>)</th><th>Big-O</th><th>Hotspot ±1 ln</th></tr></thead><tbody>${mkRows(r.in_distribution_test)}</tbody></table></div>
-        <h4 style="margin:14px 0 4px">Out-of-Distribution Unseen Families (n=${r.ood_unseen_families.CliffNet_Full.n})</h4>
-        <div class="table-wrap"><table><thead><tr><th>Model</th><th>MAE(<span style="text-transform:none">α</span>)</th><th>R²(<span style="text-transform:none">α</span>)</th><th>MAE(<span style="text-transform:none">β</span>)</th><th>Big-O</th><th>Hotspot ±1 ln</th></tr></thead><tbody>${mkRows(r.ood_unseen_families)}</tbody></table></div>
-        <p style="font-size:11.5px;color:var(--muted);margin-top:12px">Honest note: Split-conformal intervals guarantee nominal 90% coverage on exchangeable (ID) programs; coverage narrows under unseen OOD family shift. CliffLM is a specialized domain reasoning micro-LLM (39,933 params) trained solely from scratch on structured scaling-law traces. Qwen2.5-Coder-1.5B zero-shot/LoRA rows are honestly marked blocked_no_local_llm_runtime.</p>`;
     } catch {
-      document.getElementById('benchContent').textContent = 'Benchmarks unavailable.';
+      const bStatus = document.getElementById('benchLiveStatus');
+      if (bStatus) bStatus.textContent = 'offline · cached snapshot';
     }
   }
 
   async function init() {
-    document.querySelectorAll('.tab-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
-        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
-        btn.classList.add('active');
-        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
-      });
-    });
-
     const [wRes, lmRes] = await Promise.all([fetch('./weights.json'), fetch('./lm_weights.json')]);
     MODEL = await wRes.json();
     LM = await lmRes.json();
-    const pN = Object.values(MODEL.params).reduce((s, p) => s + (Array.isArray(p[0]) ? p.length * p[0].length : p.length), 0);
-    const lN = Object.values(LM.params).reduce((s, p) => s + (Array.isArray(p[0]) ? p.length * p[0].length : p.length), 0);
-    const pb = document.getElementById('paramBadge');
-    if (pb) pb.textContent = `CliffNet ${pN.toLocaleString()} + CliffLM ${lN.toLocaleString()} params`;
     const lmm = document.getElementById('lmMeta');
     if (lmm) lmm.textContent = `${LM.n_heads}-head causal · ${(LM.vocab_size || (LM.vocab ? LM.vocab.length : 189))}-token vocab · greedy decode`;
 
-    document.querySelectorAll('.lang-pill').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.lang-pill').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        currentLang = btn.dataset.lang;
-        renderPresets();
-        analyzeAndRender();
-      });
-    });
-
-    document.getElementById('runBtn').addEventListener('click', analyzeAndRender);
-    document.getElementById('applyFixBtn').addEventListener('click', () => {
-      if (lastAutoFixCode) {
-        document.getElementById('codeInput').value = lastAutoFixCode;
-        analyzeAndRender();
-      }
-    });
-    document.getElementById('calAlpha').addEventListener('input', analyzeAndRender);
-    document.getElementById('calLogC').addEventListener('input', analyzeAndRender);
-    document.getElementById('calResetBtn').addEventListener('click', () => {
-      document.getElementById('calAlpha').value = '';
-      document.getElementById('calLogC').value = '';
-      analyzeAndRender();
-    });
+    document.getElementById('runBtn')?.addEventListener('click', analyzeAndRender);
     document.querySelectorAll('.sla-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.sla-btn').forEach((b) => b.classList.remove('active'));
@@ -889,40 +762,59 @@
       });
     });
 
-    window.__CLIFFNET_ENGINE__ = {
-      isReady: () => Boolean(MODEL),
-      analyzeSnippet: (code, lang) => {
-        const ext = extractFeatures(code, lang);
-        const out = forwardCliffNet(ext.features);
-        return { ext, out };
-      },
-      setCodeAndRun: (code, lang) => {
-        if (lang && document.querySelector(`.lang-pill[data-lang="${lang}"]`)) {
-          document.querySelectorAll('.lang-pill').forEach((b) => b.classList.remove('active'));
-          document.querySelector(`.lang-pill[data-lang="${lang}"]`).classList.add('active');
-          currentLang = lang;
-          renderPresets();
-        }
-        document.getElementById('codeInput').value = code;
-        analyzeAndRender();
-      },
-      rerun: () => analyzeAndRender(),
-      fmtN, cliffN, esc,
+    const FLAG_DOCS = {
+      cli: [
+        ['--diff-fix', 'Rewrites the costliest hotspot when the transformation is semantics-preserving, and prints a unified diff.'],
+        ['--calibrate-snippet', 'Measures this CPU once so model coefficients convert to seconds on your machine. Your target function is never executed.'],
+      ],
+      gate: [
+        ['--scan', 'Encodes and ranks every Python file in the directory against your configured complexity limit.'],
+        ['--fail-above', 'Exits 1 when any file exceeds the Big-O threshold (e.g. O(n^2)), failing CI automatically.'],
+      ],
+      gha: [
+        ['pull_request', 'Runs on every pull request so quadratic or cubic regressions are caught before merging into main.'],
+        ['--fail-above O(n^2)', 'Enforces the exact same threshold in CI as on your laptop.'],
+      ],
+      oracle: [
+        ['--func / --n-arg', 'Selects the target Python function and designated size parameter for empirical probing.'],
+        ['--budget 1s', 'Solves the exact SLA cliff N* where projected time crosses your budget and emits strict JSON.'],
+      ],
     };
+    const renderFlags = (tab) => {
+      const box = document.getElementById('flagRefList');
+      if (!box) return;
+      box.innerHTML = (FLAG_DOCS[tab] || FLAG_DOCS.cli).map(([fl, desc]) => `<div class="flag-item"><code>${esc(fl)}</code><p>${esc(desc)}</p></div>`).join('');
+    };
+    renderFlags('cli');
+
+    document.querySelectorAll('.ci-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.ci-tab-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.ci-pane').forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('ci-pane-' + btn.dataset.citab)?.classList.add('active');
+        renderFlags(btn.dataset.citab);
+      });
+    });
+
+    document.querySelectorAll('[data-copy-target]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const el = document.getElementById(btn.dataset.copyTarget);
+        if (!el) return;
+        try {
+          await navigator.clipboard.writeText(el.textContent);
+          btn.textContent = 'Copied';
+          setTimeout(() => { btn.textContent = 'Copy'; }, 1300);
+        } catch {}
+      });
+    });
 
     renderPresets();
-    if (typeof window.__CLIFFNET_HYDRATE_HASH__ === 'function') {
-      const hydrated = window.__CLIFFNET_HYDRATE_HASH__();
-      if (!hydrated) analyzeAndRender();
-    } else {
-      analyzeAndRender();
-    }
+    analyzeAndRender();
     loadBenchmarks();
   }
 
   init().catch((err) => {
-    const pb = document.getElementById('paramBadge');
-    if (pb) pb.textContent = 'Model load error';
     console.error(err);
   });
 })();

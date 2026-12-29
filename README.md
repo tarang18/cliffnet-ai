@@ -1,10 +1,12 @@
 <div align="center">
 
 <a href="https://tarang18.github.io/cliffnet-ai/">
-  <img src="assets/banner.png" alt="CliffNet AI — Catch the cliff before prod freezes" width="100%" />
+  <img src="assets/banner.png" alt="CliffNet AI — Offline AI that finds the cliff before code falls off it" width="100%" />
 </a>
 
 <br/>
+
+<img src="assets/logo.svg" alt="CliffNet AI Logo" width="60" height="60" />
 
 # CliffNet AI
 
