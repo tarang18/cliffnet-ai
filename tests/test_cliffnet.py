@@ -57,7 +57,7 @@ class TestCliffNet(unittest.TestCase):
         # Verify JSON export matches NPZ weights shape & format
         with open(WEIGHTS_JSON, "r", encoding="utf-8") as f:
             js_w = json.load(f)
-        self.assertEqual(js_w["format"], "cliffnet-js-v1")
+        self.assertEqual(js_w["format"], "cliffnet-js-v2")
         self.assertEqual(len(js_w["feat_mean"]), NODE_FEAT_DIM)
 
     def test_flask_api_endpoints_and_guards(self):

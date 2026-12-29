@@ -1,0 +1,63 @@
+{
+  "model": "CliffLM v1.0 (Causal Multi-Head Decoder-Only Transformer, Pure NumPy)",
+  "parameters": 39933,
+  "vocab_size": 189,
+  "d_model": 48,
+  "n_heads": 4,
+  "max_len": 56,
+  "train_seconds": 8.68,
+  "grad_check_max_rel_err": 1.0866796284313416e-07,
+  "val_exact_match": 1.0,
+  "val_token_accuracy": 1.0,
+  "training_curve": [
+    {
+      "epoch": 1,
+      "train_loss": 3.9802,
+      "val_loss": 2.5822
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.3549,
+      "val_loss": 0.3228
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.0359,
+      "val_loss": 0.0478
+    },
+    {
+      "epoch": 20,
+      "train_loss": 0.0044,
+      "val_loss": 0.0111
+    },
+    {
+      "epoch": 35,
+      "train_loss": 0.0023,
+      "val_loss": 0.0061
+    },
+    {
+      "epoch": 50,
+      "train_loss": 0.0018,
+      "val_loss": 0.0048
+    },
+    {
+      "epoch": 65,
+      "train_loss": 0.0016,
+      "val_loss": 0.0044
+    }
+  ],
+  "samples": [
+    {
+      "prompt": "<bos> CLS_ON2 ALP_QUAD MEM_LIN TRAP_SLICE RISK_HIGH CONF_HIGH SEP",
+      "generated": "<think> Detected per-iteration slice copy allocating temporary arrays . Runtime exponent grows quadratically . Memory scales in heap . </think> <answer> Risk is high . Fix: precompute prefix sum or running state . Confidence: high verified pattern . </answer>"
+    },
+    {
+      "prompt": "<bos> CLS_ON2 ALP_QUAD MEM_CONST TRAP_NONE RISK_HIGH CONF_HIGH SEP",
+      "generated": "<think> Detected nested loops causing quadratic growth . Runtime exponent grows quadratically . Memory overhead remains constant . </think> <answer> Risk is high . Fix: index values in dict map . Confidence: high verified pattern . </answer>"
+    },
+    {
+      "prompt": "<bos> CLS_ON2 ALP_QUAD MEM_CONST TRAP_INDEX RISK_HIGH CONF_LOW SEP",
+      "generated": "<think> Detected repeated index or count scan . Runtime exponent grows quadratically . Memory overhead remains constant . </think> <answer> Risk is high . Fix: index values in dict map . Confidence: low check with profiler . </answer>"
+    }
+  ]
+}

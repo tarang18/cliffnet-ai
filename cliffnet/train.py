@@ -251,7 +251,7 @@ def _train_single(
             )
 
     model.params = best_params
-    model.calibrate_conformal(cal_s, alpha_level=0.10)
+    model.calibrate_conformal(cal_s, alpha_level=0.10, val_samples=val_s, train_samples=train_s)
     return model, history
 
 
@@ -318,6 +318,8 @@ def main() -> None:
     cliffnet.export_json(os.path.join(ROOT, "docs", "weights.json"))
 
     with open(os.path.join(ROOT, "benchmarks", "report.json"), "w", encoding="utf-8") as f:
+        json.dump(results, f, indent=2)
+    with open(os.path.join(ROOT, "docs", "report_v2.json"), "w", encoding="utf-8") as f:
         json.dump(results, f, indent=2)
 
     def fmt_row(name: str, m: Dict[str, object]) -> str:

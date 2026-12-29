@@ -133,16 +133,20 @@ class CliffNetModel:
             "b_cls": np.zeros(num_classes, dtype=np.float64),
         }
 
-        # Calibration quantiles populated via calibrate_conformal()
+        # Calibration quantiles & OOD centroid populated via calibrate_conformal()
         self.conformal: Dict[str, float] = {
             "alpha_q90": 0.35,
             "beta_q90": 0.35,
             "logc_q90": 0.65,
             "temperature": 1.0,
+            "ece_before": 0.0,
+            "ece_after": 0.0,
+            "ood_dist_p95": 4.0,
         }
 
         self.feat_mean = np.zeros(in_dim, dtype=np.float64)
         self.feat_std = np.ones(in_dim, dtype=np.float64)
+        self.ood_centroid = np.zeros(d_model, dtype=np.float64)
 
     def count_parameters(self) -> int:
         return int(sum(p.size for p in self.params.values()))
@@ -220,6 +224,7 @@ class CliffNetModel:
             "logits": logits,
             "probs": probs,
             "attn": pool_w,
+            "pooled": pooled,
         }, cache
 
     def loss_and_grads_single(
@@ -344,6 +349,19 @@ class CliffNetModel:
         q_b = float(self.conformal.get("beta_q90", 0.35))
         alpha = max(0.0, min(3.8, out["alpha"]))
         beta = max(0.0, min(2.8, out["beta"]))
+        probs = out["probs"]
+        entropy = float(-np.sum(probs * np.log(np.maximum(probs, 1e-12))))
+        max_ent = math.log(float(self.num_classes))
+        norm_ent = entropy / max(max_ent, 1e-9)
+        ood_dist = float(np.linalg.norm(out["pooled"] - self.ood_centroid))
+        ood_limit = max(0.5, float(self.conformal.get("ood_dist_p95", 4.0)))
+        trust_tier = (
+            "high"
+            if (ood_dist <= ood_limit * 1.15 and float(probs[pred_cls_idx]) >= 0.72)
+            else "moderate"
+            if (ood_dist <= ood_limit * 1.75 and float(probs[pred_cls_idx]) >= 0.45)
+            else "low"
+        )
         return {
             "alpha": alpha,
             "alpha_interval": [max(0.0, alpha - q_a), min(3.8, alpha + q_a)],
@@ -352,16 +370,71 @@ class CliffNetModel:
             "beta_interval": [max(0.0, beta - q_b), min(2.8, beta + q_b)],
             "class_idx": pred_cls_idx,
             "big_o": CLASSES[pred_cls_idx],
-            "class_probs": {CLASSES[i]: round(float(out["probs"][i]), 4) for i in range(self.num_classes)},
-            "confidence": round(float(out["probs"][pred_cls_idx]), 4),
+            "class_probs": {CLASSES[i]: round(float(probs[i]), 4) for i in range(self.num_classes)},
+            "confidence": round(float(probs[pred_cls_idx]), 4),
+            "predictive_entropy": round(norm_ent, 4),
+            "ood_distance": round(ood_dist, 4),
+            "trust_tier": trust_tier,
             "attn": out["attn"],
         }
 
-    def calibrate_conformal(self, cal_samples: List[Dict[str, object]], alpha_level: float = 0.10) -> Dict[str, float]:
-        """Split-conformal calibration for distribution-free 90% prediction intervals."""
-        res_a = []
-        res_b = []
-        res_c = []
+    def compute_ece(self, samples: List[Dict[str, object]], temperature: float = 1.0, bins: int = 10) -> float:
+        confs, accs = [], []
+        for s in samples:
+            logits = self.forward_single(s["x"])[0]["logits"]
+            probs = _softmax(logits / max(0.1, temperature), axis=-1)
+            pred = int(np.argmax(probs))
+            confs.append(float(probs[pred]))
+            accs.append(1.0 if pred == int(s["class_idx"]) else 0.0)
+        if not confs:
+            return 0.0
+        ece = 0.0
+        n = len(confs)
+        for b in range(bins):
+            lo, hi = b / bins, (b + 1) / bins
+            idxs = [i for i, c in enumerate(confs) if (lo <= c < hi) or (b == bins - 1 and c == 1.0)]
+            if not idxs:
+                continue
+            avg_c = sum(confs[i] for i in idxs) / len(idxs)
+            avg_a = sum(accs[i] for i in idxs) / len(idxs)
+            ece += (len(idxs) / n) * abs(avg_a - avg_c)
+        return round(float(ece), 4)
+
+    def fit_temperature(self, val_samples: List[Dict[str, object]]) -> float:
+        """Grid-searches softmax temperature on validation set to minimize NLL (reduces overconfidence)."""
+        if not val_samples:
+            return 1.0
+        cached = [(self.forward_single(s["x"])[0]["logits"], int(s["class_idx"])) for s in val_samples]
+        best_t = 1.0
+        best_nll = float("inf")
+        for t in [0.5, 0.7, 0.85, 1.0, 1.2, 1.4, 1.7, 2.0, 2.5, 3.0]:
+            nll = 0.0
+            for logits, yt in cached:
+                p = _softmax(logits / t, axis=-1)
+                nll -= math.log(max(float(p[yt]), 1e-12))
+            nll /= len(cached)
+            if nll < best_nll:
+                best_nll = nll
+                best_t = t
+        return float(best_t)
+
+    def fit_ood_centroid(self, train_samples: List[Dict[str, object]]) -> None:
+        if not train_samples:
+            return
+        embs = np.array([self.forward_single(s["x"])[0]["pooled"] for s in train_samples], dtype=np.float64)
+        self.ood_centroid = np.mean(embs, axis=0)
+        dists = np.linalg.norm(embs - self.ood_centroid[None, :], axis=1)
+        self.conformal["ood_dist_p95"] = round(float(np.percentile(dists, 95)), 4)
+
+    def calibrate_conformal(
+        self,
+        cal_samples: List[Dict[str, object]],
+        alpha_level: float = 0.10,
+        val_samples: Optional[List[Dict[str, object]]] = None,
+        train_samples: Optional[List[Dict[str, object]]] = None,
+    ) -> Dict[str, float]:
+        """Split-conformal calibration + temperature scaling + OOD trust radius."""
+        res_a, res_b, res_c = [], [], []
         for s in cal_samples:
             out = self.forward_single(s["x"])[0]
             res_a.append(abs(out["alpha"] - s["alpha"]))
@@ -376,11 +449,22 @@ class CliffNetModel:
             k = min(n - 1, max(0, int(math.ceil((n + 1) * (1.0 - alpha_level))) - 1))
             return float(max(0.08, arr[k]))
 
+        ref = val_samples if val_samples else cal_samples
+        ece_before = self.compute_ece(ref, temperature=1.0)
+        best_t = self.fit_temperature(ref)
+        ece_after = self.compute_ece(ref, temperature=best_t)
+
+        if train_samples:
+            self.fit_ood_centroid(train_samples)
+
         self.conformal = {
             "alpha_q90": round(q_val(res_a), 4),
             "beta_q90": round(q_val(res_b), 4),
             "logc_q90": round(q_val(res_c), 4),
-            "temperature": 1.0,
+            "temperature": round(best_t, 3),
+            "ece_before": ece_before,
+            "ece_after": ece_after,
+            "ood_dist_p95": round(float(self.conformal.get("ood_dist_p95", 4.0)), 4),
         }
         return self.conformal
 
@@ -395,6 +479,7 @@ class CliffNetModel:
         payload = {f"p_{k}": v for k, v in self.params.items()}
         payload["feat_mean"] = self.feat_mean
         payload["feat_std"] = self.feat_std
+        payload["ood_centroid"] = self.ood_centroid
         payload["meta_json"] = np.array([json.dumps(meta)])
         np.savez_compressed(path, **payload)
 
@@ -412,6 +497,8 @@ class CliffNetModel:
             model.params[k] = data[f"p_{k}"].astype(np.float64)
         model.feat_mean = data["feat_mean"].astype(np.float64)
         model.feat_std = data["feat_std"].astype(np.float64)
+        if "ood_centroid" in data:
+            model.ood_centroid = data["ood_centroid"].astype(np.float64)
         model.conformal = dict(meta["conformal"])
         return model
 
@@ -421,7 +508,7 @@ class CliffNetModel:
             return np.round(arr, decimals).tolist()
 
         payload = {
-            "format": "cliffnet-js-v1",
+            "format": "cliffnet-js-v2",
             "classes": CLASSES,
             "in_dim": self.in_dim,
             "d_model": self.d_model,
@@ -429,6 +516,7 @@ class CliffNetModel:
             "use_attention": self.use_attention,
             "feat_mean": rnd(self.feat_mean),
             "feat_std": rnd(self.feat_std),
+            "ood_centroid": rnd(self.ood_centroid),
             "conformal": self.conformal,
             "params": {k: rnd(v) for k, v in self.params.items()},
         }

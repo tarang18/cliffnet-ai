@@ -3,23 +3,24 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CliffNet — Neural Code Scaling-Law &amp; Timeout-Cliff AI</title>
-  <meta name="description" content="Run a from-scratch AST Self-Attention neural network directly in your browser to predict runtime scaling exponent alpha, memory growth beta, timeout cliffs, and bottleneck lines." />
+  <title>CliffNet AI v2 — Scaling-Law Neural Net + CliffLM Reasoning Studio</title>
+  <meta name="description" content="Run CliffNet v2 (AST Self-Attention scaling-law AI) and CliffLM (from-scratch causal Transformer micro-LLM with <think> reasoning) directly in your browser — zero server, zero API key." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0b0f14;
-      --surface: #121821;
-      --surface-2: #18202c;
-      --line: #263242;
-      --ink: #eef2f6;
-      --muted: #8fa1b5;
+      --bg: #080c12;
+      --surface: #0f1620;
+      --surface-2: #161f2d;
+      --line: #233043;
+      --ink: #eef3f8;
+      --muted: #8ea1b7;
       --lime: #a3e635;
       --cyan: #22d3ee;
       --amber: #f59e0b;
       --coral: #fb7185;
+      --emerald: #34d399;
     }
     * { box-sizing: border-box; }
     body {
@@ -30,154 +31,183 @@
       line-height: 1.5;
     }
     code, pre, textarea, .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
-    .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 20px 64px; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 18px 64px; }
     header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding-bottom: 24px;
-      border-bottom: 1px solid var(--line);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 14px; padding-bottom: 18px; border-bottom: 1px solid var(--line);
     }
     .brand { display: flex; align-items: center; gap: 12px; }
     .logo {
-      width: 40px; height: 40px; border-radius: 12px;
-      background: var(--lime); color: #0b0f14;
-      display: grid; place-items: center;
-      font-weight: 900; font-size: 20px; letter-spacing: -0.04em;
+      width: 42px; height: 42px; border-radius: 12px; background: var(--lime); color: #080c12;
+      display: grid; place-items: center; font-weight: 900; font-size: 20px; letter-spacing: -0.04em;
     }
     h1 { margin: 0; font-size: 22px; font-weight: 900; letter-spacing: -0.03em; }
-    .sub { color: var(--muted); font-size: 13px; margin: 2px 0 0; }
-    .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+    .sub { color: var(--muted); font-size: 12.5px; margin: 2px 0 0; }
+    .badges { display: flex; flex-wrap: wrap; gap: 7px; }
     .badge {
       font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
       border: 1px solid var(--line); background: var(--surface); color: var(--muted);
+      white-space: nowrap; text-decoration: none;
     }
-    .badge.lime { border-color: rgba(163,230,53,0.4); color: var(--lime); }
-    .hero-note {
-      margin: 20px 0 18px;
-      padding: 14px 16px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      font-size: 13.5px;
-      color: #cbd5e1;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+    .badge.lime { border-color: rgba(163,230,53,0.45); color: var(--lime); }
+    .badge.cyan { border-color: rgba(34,211,238,0.4); color: var(--cyan); }
+
+    .nav-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 16px; }
+    .tab-btn {
+      background: var(--surface); color: var(--muted); border: 1px solid var(--line);
+      border-radius: 999px; padding: 8px 16px; font-size: 12.5px; font-weight: 700; cursor: pointer;
     }
-    .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-    .preset-btn {
-      background: var(--surface);
-      color: var(--ink);
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      padding: 6px 12px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: border-color 0.15s, background 0.15s;
-    }
-    .preset-btn:hover, .preset-btn.active {
-      border-color: var(--lime);
-      background: rgba(163,230,53,0.12);
-      color: var(--lime);
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: 1.05fr 0.95fr;
-      gap: 18px;
-    }
-    @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      padding: 18px;
-    }
-    .card-head {
-      display: flex; align-items: center; justify-content: space-between;
+    .tab-btn.active { background: var(--lime); color: #080c12; border-color: var(--lime); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
       gap: 10px; margin-bottom: 12px;
     }
+    .lang-pills, .presets { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill {
+      background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+      border-radius: 999px; padding: 5px 12px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    }
+    .pill:hover, .pill.active {
+      border-color: var(--lime); background: rgba(163,230,53,0.12); color: var(--lime);
+    }
+    .lang-pill.active {
+      border-color: var(--cyan); background: rgba(34,211,238,0.14); color: var(--cyan);
+    }
+
+    .grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 16px; }
+    @media (max-width: 920px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 18px; padding: 16px;
+    }
+    .card + .card { margin-top: 14px; }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 10px; flex-wrap: wrap;
+    }
     .card-title {
-      font-size: 12px; font-weight: 800; letter-spacing: 0.08em;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.08em;
       text-transform: uppercase; color: var(--muted);
     }
     textarea#codeInput {
-      width: 100%; min-height: 220px; resize: vertical;
-      background: #080b0f; color: #e2e8f0;
-      border: 1px solid var(--line); border-radius: 12px;
-      padding: 14px; font-size: 13px; line-height: 1.55; outline: none;
+      width: 100%; min-height: 215px; resize: vertical;
+      background: #06090e; color: #e2e8f0; border: 1px solid var(--line);
+      border-radius: 12px; padding: 13px; font-size: 12.5px; line-height: 1.55; outline: none;
     }
     textarea#codeInput:focus { border-color: var(--lime); }
-    .run-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+    .run-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
     .run-btn {
-      background: var(--lime); color: #0b0f14; border: none; border-radius: 999px;
+      background: var(--lime); color: #080c12; border: none; border-radius: 999px;
       padding: 10px 20px; font-weight: 800; font-size: 13px; cursor: pointer;
       white-space: nowrap; flex-shrink: 0;
     }
     .run-btn:hover { filter: brightness(1.06); }
+    .sec-btn {
+      background: var(--surface-2); color: var(--ink); border: 1px solid var(--line);
+      border-radius: 999px; padding: 6px 12px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+      white-space: nowrap;
+    }
+    .sec-btn:hover { border-color: var(--lime); color: var(--lime); }
+
+    /* CliffLM <think> streaming terminal */
+    .lm-box {
+      background: #06090e; border: 1px solid rgba(34,211,238,0.28); border-radius: 14px;
+      padding: 13px; font-size: 12.5px; line-height: 1.6;
+    }
+    .lm-tag {
+      display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: 0.08em;
+      text-transform: uppercase; padding: 2px 7px; border-radius: 6px; margin-right: 6px;
+    }
+    .lm-tag.think { background: rgba(34,211,238,0.16); color: var(--cyan); }
+    .lm-tag.answer { background: rgba(163,230,53,0.18); color: var(--lime); }
+    .lm-think { color: #b7c9dc; margin-bottom: 8px; }
+    .lm-answer { color: var(--ink); font-weight: 600; }
+    .cursor { display: inline-block; width: 7px; height: 13px; background: var(--lime); vertical-align: middle; margin-left: 3px; animation: blink 1s steps(2) infinite; }
+    @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0; } }
+
+    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 12px; }
+    .kpi { background: var(--surface-2); border: 1px solid var(--line); border-radius: 13px; padding: 11px; }
+    .kpi-label { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .kpi-val { font-size: 24px; font-weight: 900; letter-spacing: -0.03em; margin-top: 3px; }
+    .kpi-sub { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+
+    .metrics4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    @media (max-width: 600px) { .metrics4 { grid-template-columns: repeat(2, 1fr); } }
+    .metric-tile { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 9px; }
+    .metric-tile .mval { font-size: 18px; font-weight: 800; margin-top: 2px; }
+
+    .risk-pill {
+      padding: 4px 10px; border-radius: 999px; font-size: 10.5px; font-weight: 800; text-transform: uppercase;
+    }
+    .risk-low { background: rgba(163,230,53,0.16); color: var(--lime); }
+    .risk-moderate { background: rgba(34,211,238,0.16); color: var(--cyan); }
+    .risk-high { background: rgba(245,158,11,0.18); color: var(--amber); }
+    .risk-critical { background: rgba(251,113,133,0.2); color: var(--coral); }
+
+    .trust-strip {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px;
+    }
+    .trust-cell {
+      background: #06090e; border: 1px solid var(--line); border-radius: 11px; padding: 8px 10px; font-size: 11px;
+    }
+    .trust-cell strong { display: block; font-size: 14px; margin-top: 2px; }
+
+    .cliffs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .cliff { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+    .cliff .sla { font-size: 10px; font-weight: 700; color: var(--muted); }
+    .cliff .nval { font-size: 18px; font-weight: 800; margin-top: 2px; }
+    .cliff .band { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
     .heat-view {
-      margin-top: 14px;
-      border-radius: 12px;
-      overflow: hidden;
-      border: 1px solid var(--line);
-      background: #080b0f;
+      border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #06090e;
     }
     .heat-line {
-      display: grid;
-      grid-template-columns: 44px 58px 1fr;
-      gap: 8px;
-      padding: 5px 10px;
-      font-size: 12px;
-      border-bottom: 1px solid rgba(255,255,255,0.04);
+      display: grid; grid-template-columns: 36px 52px 1fr; gap: 8px;
+      padding: 4.5px 9px; font-size: 12px; border-bottom: 1px solid rgba(255,255,255,0.035);
       align-items: baseline;
     }
     .heat-line:last-child { border-bottom: none; }
     .heat-ln { color: var(--muted); text-align: right; user-select: none; }
     .heat-pct { font-weight: 700; font-size: 11px; color: var(--lime); }
     .heat-code { white-space: pre-wrap; word-break: break-word; }
-    .kpis {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px;
+
+    .diff-box {
+      background: #06090e; border: 1px solid var(--line); border-radius: 12px;
+      padding: 10px 12px; font-size: 11.5px; overflow-x: auto; white-space: pre; line-height: 1.5;
     }
-    .kpi {
-      background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px;
-    }
-    .kpi-label { font-size: 10.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
-    .kpi-val { font-size: 26px; font-weight: 900; letter-spacing: -0.03em; margin-top: 4px; }
-    .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
-    .risk-pill {
-      padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; text-transform: uppercase;
-    }
-    .risk-low { background: rgba(163,230,53,0.16); color: var(--lime); }
-    .risk-moderate { background: rgba(34,211,238,0.16); color: var(--cyan); }
-    .risk-high { background: rgba(245,158,11,0.18); color: var(--amber); }
-    .risk-critical { background: rgba(251,113,133,0.2); color: var(--coral); }
-    .cliffs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
-    .cliff { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
-    .cliff .sla { font-size: 10.5px; font-weight: 700; color: var(--muted); }
-    .cliff .nval { font-size: 19px; font-weight: 800; color: var(--ink); margin-top: 2px; }
-    .cliff .band { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
-    .bars { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
-    .bar-row { display: grid; grid-template-columns: 74px 1fr 48px; align-items: center; gap: 8px; font-size: 12px; }
-    .bar-track { height: 8px; background: #0b0f14; border-radius: 999px; overflow: hidden; }
+    .diff-add { color: var(--lime); }
+    .diff-rem { color: var(--coral); }
+    .diff-hdr { color: var(--cyan); }
+
+    .bars { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+    .bar-row { display: grid; grid-template-columns: 74px 1fr 48px; align-items: center; gap: 8px; font-size: 11.5px; }
+    .bar-track { height: 8px; background: #06090e; border-radius: 999px; overflow: hidden; }
     .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--cyan), var(--lime)); }
-    .hints { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
-    .hint {
-      padding: 10px 12px; border-radius: 12px; font-size: 12.5px;
-      border-left: 3px solid var(--amber); background: rgba(245,158,11,0.08);
-    }
+
+    .hints { display: flex; flex-direction: column; gap: 7px; }
+    .hint { padding: 9px 12px; border-radius: 11px; font-size: 12px; border-left: 3px solid var(--amber); background: rgba(245,158,11,0.08); }
     .hint.critical { border-left-color: var(--coral); background: rgba(251,113,133,0.09); }
-    .chart-box {
-      margin-top: 12px; padding: 12px; border-radius: 14px;
-      background: #080b0f; border: 1px solid var(--line);
+    .chart-box { padding: 10px; border-radius: 13px; background: #06090e; border: 1px solid var(--line); }
+
+    .cal-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 10px; font-size: 11.5px; color: var(--muted); }
+    .cal-row label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .cal-row input {
+      width: 74px; padding: 5px 8px; border-radius: 8px; background: #06090e;
+      border: 1px solid var(--line); color: var(--ink); font-size: 11.5px;
     }
-    footer {
-      margin-top: 28px; text-align: center; color: var(--muted); font-size: 12px;
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 8px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    pre.code-block {
+      background: #06090e; border: 1px solid var(--line); border-radius: 12px;
+      padding: 13px; overflow-x: auto; font-size: 12px; line-height: 1.55; color: #dbeafe;
     }
+    footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: 12px; }
     footer a { color: var(--lime); text-decoration: none; font-weight: 600; }
   </style>
 </head>
@@ -187,81 +217,203 @@
       <div class="brand">
         <div class="logo">C/</div>
         <div>
-          <h1>CliffNet AI</h1>
-          <p class="sub">Neural Code Scaling-Law, Timeout-Cliff &amp; AST Hotspot Predictor</p>
+          <h1>CliffNet AI v2</h1>
+          <p class="sub">Scaling-Law Neural Net + <strong>CliffLM</strong> Causal Transformer Reasoning · 100% Offline</p>
         </div>
       </div>
       <div class="badges">
-        <span class="badge lime">Live Offline Browser Inference</span>
-        <span class="badge mono" id="paramBadge">Loading weights…</span>
-        <a class="badge" href="https://github.com/tarang18/cliffnet-ai" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:var(--ink)">GitHub ↗</a>
+        <span class="badge lime">CliffNet + CliffLM Live</span>
+        <span class="badge cyan mono" id="paramBadge">Loading models…</span>
+        <a class="badge" href="https://github.com/tarang18/cliffnet-ai" target="_blank" rel="noopener noreferrer" style="color:var(--ink)">GitHub ↗</a>
       </div>
     </header>
 
-    <div class="hero-note">
-      <span>Unlike Big-O label classifiers, <strong>CliffNet</strong> predicts continuous runtime exponent <strong>α</strong>, memory exponent <strong>β</strong>, exact <strong>SLA Timeout Cliffs (N*)</strong> with 90% conformal bands, and <strong>line-level attention hotspots</strong> — trained from scratch in pure NumPy on real profiled timings.</span>
+    <div class="nav-tabs" role="tablist">
+      <button class="tab-btn active" type="button" data-tab="studio">Analyze &amp; Reason</button>
+      <button class="tab-btn" type="button" data-tab="ci">CI Gate &amp; CLI</button>
+      <button class="tab-btn" type="button" data-tab="bench">Benchmarks &amp; Model Card</button>
     </div>
 
-    <div class="presets" id="presetRow"></div>
-
-    <div class="grid">
-      <div class="card">
-        <div class="card-head">
-          <span class="card-title">Python Function</span>
-          <span class="mono" style="font-size:11px;color:var(--muted)" id="inferTime">— ms</span>
+    <!-- TAB 1: STUDIO -->
+    <section id="tab-studio" class="tab-panel active">
+      <div class="toolbar">
+        <div class="lang-pills" id="langRow">
+          <button type="button" class="pill lang-pill active" data-lang="python">Python (AST)</button>
+          <button type="button" class="pill lang-pill" data-lang="js">JavaScript</button>
+          <button type="button" class="pill lang-pill" data-lang="java">Java</button>
+          <button type="button" class="pill lang-pill" data-lang="cpp">C++</button>
         </div>
-        <textarea id="codeInput" spellcheck="false" aria-label="Python code input"></textarea>
-        <div class="run-row">
-          <span style="font-size:11.5px;color:var(--muted)">Runs 100% locally in your browser — zero server, zero API key.</span>
-          <button class="run-btn" id="runBtn" type="button">Analyze Scaling →</button>
-        </div>
-        <div class="card-head" style="margin-top:16px;margin-bottom:6px">
-          <span class="card-title">Attention Hotspot Heatmap</span>
-          <span style="font-size:11px;color:var(--muted)">Learned line attribution</span>
-        </div>
-        <div class="heat-view mono" id="heatView"></div>
+        <div class="presets" id="presetRow"></div>
       </div>
 
+      <div class="grid">
+        <div>
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">Source Code</span>
+              <span class="mono" style="font-size:11px;color:var(--muted)" id="inferTime">— ms</span>
+            </div>
+            <textarea id="codeInput" spellcheck="false" aria-label="Source code input"></textarea>
+            <div class="run-row">
+              <span style="font-size:11.5px;color:var(--muted)">Runs both neural models locally — zero server, zero API key.</span>
+              <button class="run-btn" id="runBtn" type="button">Analyze &amp; Reason →</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">CliffLM Autoregressive Reasoning</span>
+              <span class="mono" style="font-size:10.5px;color:var(--cyan)" id="lmMeta">4-Head Causal Transformer</span>
+            </div>
+            <div class="lm-box mono" id="lmOutput">
+              <div class="lm-think"><span class="lm-tag think">&lt;think&gt;</span><span id="lmThinkText">Waiting for weights…</span></div>
+              <div class="lm-answer"><span class="lm-tag answer">&lt;answer&gt;</span><span id="lmAnswerText"></span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">Attention Hotspot Heatmap</span>
+              <span style="font-size:11px;color:var(--muted)">Learned line attribution</span>
+            </div>
+            <div class="heat-view mono" id="heatView"></div>
+          </div>
+
+          <div class="card" id="autoFixCard" style="display:none">
+            <div class="card-head">
+              <span class="card-title">Before → After Auto-Optimizer</span>
+              <div style="display:flex;align-items:center;gap:8px">
+                <span class="risk-pill risk-low mono" id="speedupBadge">—</span>
+                <button type="button" class="sec-btn" id="applyFixBtn">Apply Fix</button>
+              </div>
+            </div>
+            <div id="fixNotes" style="font-size:12px;color:#cbd5e1;margin-bottom:8px"></div>
+            <div class="diff-box mono" id="diffBox"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">Predicted Scaling Law</span>
+              <span class="risk-pill risk-low" id="riskPill">—</span>
+            </div>
+
+            <div class="kpis">
+              <div class="kpi">
+                <div class="kpi-label">Big-O Class</div>
+                <div class="kpi-val mono" id="kpiBigO">—</div>
+                <div class="kpi-sub" id="kpiConf">—</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-label">Runtime Exp <span style="text-transform:none">α</span></div>
+                <div class="kpi-val mono" style="color:var(--lime)" id="kpiAlpha">—</div>
+                <div class="kpi-sub mono" id="kpiAlphaBand">90% [—, —]</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-label">Memory Exp <span style="text-transform:none">β</span></div>
+                <div class="kpi-val mono" style="color:var(--cyan)" id="kpiBeta">—</div>
+                <div class="kpi-sub mono" id="kpiBetaBand">90% [—, —]</div>
+              </div>
+            </div>
+
+            <div class="trust-strip">
+              <div class="trust-cell">
+                <span class="card-title" style="font-size:9.5px">Calibrated Conf.</span>
+                <strong class="mono" style="color:var(--emerald)" id="trustConf">—</strong>
+              </div>
+              <div class="trust-cell">
+                <span class="card-title" style="font-size:9.5px">Entropy (Uncert.)</span>
+                <strong class="mono" id="trustEntropy">—</strong>
+              </div>
+              <div class="trust-cell">
+                <span class="card-title" style="font-size:9.5px">Trust Tier</span>
+                <strong class="mono" id="trustTier">—</strong>
+              </div>
+            </div>
+
+            <div class="card-title" style="margin-bottom:7px">Timeout Cliffs (Predicted Input Size N*)</div>
+            <div class="cliffs" id="cliffsRow"></div>
+
+            <div class="card-title" style="margin-bottom:6px">Log-Log Runtime Curve (with 90% Interval)</div>
+            <div class="chart-box" id="chartBox"></div>
+            <div class="cal-row">
+              <span>Calibrate for your CPU:</span>
+              <label>α <input type="number" step="0.05" id="calAlpha" placeholder="auto" /></label>
+              <label>log₁₀(c) <input type="number" step="0.1" id="calLogC" placeholder="auto" /></label>
+              <button type="button" class="sec-btn" id="calResetBtn">Reset</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">Static Complexity Metrics</span>
+              <span class="mono" style="font-size:10.5px;color:var(--muted)">McCabe · Cognitive · MI</span>
+            </div>
+            <div class="metrics4" id="staticMetrics"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Class Probabilities (Temperature-Scaled)</div>
+            <div class="bars" id="probBars"></div>
+            <div class="card-title" style="margin-top:14px;margin-bottom:7px">Actionable Optimization Hints</div>
+            <div class="hints" id="hintsBox"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CI GATE & CLI -->
+    <section id="tab-ci" class="tab-panel">
+      <div class="grid">
+        <div class="card">
+          <div class="card-title" style="margin-bottom:8px">Local CLI &amp; Repo Scanner</div>
+          <pre class="code-block">git clone https://github.com/tarang18/cliffnet-ai.git
+cd cliffnet-ai
+pip install -r requirements.txt
+
+# Full analysis + CliffLM reasoning + Auto-Fix diff
+python -m cliffnet.cli path/to/file.py --diff-fix
+
+# Scan an entire repo and fail CI on O(n^3) or O(2^n)
+python -m cliffnet.cli --scan src/ --fail-above O(n^2)
+
+# Generate a CPU self-calibration snippet
+python -m cliffnet.cli --calibrate-snippet</pre>
+        </div>
+        <div class="card">
+          <div class="card-title" style="margin-bottom:8px">GitHub Actions PR Gate</div>
+          <pre class="code-block">name: CliffNet Complexity Gate
+on: [pull_request]
+jobs:
+  complexity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install numpy flask
+      - run: python -m cliffnet.cli --scan src/ --fail-above O(n^2)</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: BENCHMARKS & MODEL CARD -->
+    <section id="tab-bench" class="tab-panel">
       <div class="card">
         <div class="card-head">
-          <span class="card-title">Predicted Scaling Law</span>
-          <span class="risk-pill risk-low" id="riskPill">—</span>
+          <span class="card-title">Live Verified Model Benchmarks (<span style="text-transform:none">report_v2.json</span>)</span>
+          <span class="mono" style="font-size:11px;color:var(--lime)" id="benchGradBadge">—</span>
         </div>
-
-        <div class="kpis">
-          <div class="kpi">
-            <div class="kpi-label">Big-O Class</div>
-            <div class="kpi-val mono" id="kpiBigO">—</div>
-            <div class="kpi-sub" id="kpiConf">—</div>
-          </div>
-          <div class="kpi">
-            <div class="kpi-label">Runtime Exp <span style="text-transform:none">α</span></div>
-            <div class="kpi-val mono" style="color:var(--lime)" id="kpiAlpha">—</div>
-            <div class="kpi-sub mono" id="kpiAlphaBand">90% [—, —]</div>
-          </div>
-          <div class="kpi">
-            <div class="kpi-label">Memory Exp <span style="text-transform:none">β</span></div>
-            <div class="kpi-val mono" style="color:var(--cyan)" id="kpiBeta">—</div>
-            <div class="kpi-sub mono" id="kpiBetaBand">90% [—, —]</div>
-          </div>
-        </div>
-
-        <div class="card-title" style="margin-bottom:8px">Timeout Cliffs (Predicted Input Size N*)</div>
-        <div class="cliffs" id="cliffsRow"></div>
-
-        <div class="card-title">Log-Log Runtime Curve (with 90% Interval)</div>
-        <div class="chart-box" id="chartBox"></div>
-
-        <div class="card-title" style="margin-top:16px">Class Probabilities</div>
-        <div class="bars" id="probBars"></div>
-
-        <div class="card-title" style="margin-top:16px">Actionable Optimization Hints</div>
-        <div class="hints" id="hintsBox"></div>
+        <div id="benchContent" style="font-size:13px;color:#cbd5e1">Loading verified benchmark results…</div>
       </div>
-    </div>
+    </section>
 
     <footer>
-      Trained from scratch in pure NumPy · MIT Licensed · <a href="https://github.com/tarang18/cliffnet-ai">tarang18/cliffnet-ai</a>
+      CliffNet AI v2 &amp; CliffLM v1 — Trained from scratch in pure NumPy · MIT Licensed ·
+      <a href="https://github.com/tarang18/cliffnet-ai">tarang18/cliffnet-ai</a>
+      · Honest scope: CliffLM is a specialized domain micro-LLM (39,933 params; 47,840 combined with CliffNet), not a general-purpose cloud chatbot.
     </footer>
   </div>
   <script src="./app.js"></script>

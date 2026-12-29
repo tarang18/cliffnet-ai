@@ -286,6 +286,7 @@ def _collect_list_or_str_vars(tree: ast.AST) -> Tuple[Set[str], Set[str]]:
 
 def parse_python_code(source: str, max_nodes: int = MAX_NODES) -> ParsedCode:
     """Parses Python source into fixed-width AST node feature vectors + optimization hints."""
+    source = source.lstrip("\ufeff")
     tree = ast.parse(source)
     hash_vars = _collect_hash_vars(tree)
     list_vars, str_vars = _collect_list_or_str_vars(tree)
