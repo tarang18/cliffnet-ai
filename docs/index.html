@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CliffNet AI — Free Online Code Scaling, Timeout Knee & Bottleneck Predictor</title>
-  <meta name="description" content="Predict when any Python, JavaScript, Java, or C++ function slows down or crashes at scale. Runs 100% in your browser — shareable links, A/B compare, file upload, auto-fix diffs, CliffLM reasoning & strict JSON reports." />
+  <title>CliffNet AI — Interactive Code Scaling Chatbot & Bottleneck Predictor</title>
+  <meta name="description" content="Chat with CliffNet AI to predict when any Python, JavaScript, Java, or C++ function slows down or crashes at scale. Runs 100% in your browser — AI Chat, shareable links, A/B compare, file upload, auto-fix diffs, CliffLM reasoning & strict JSON reports." />
   <meta property="og:title" content="CliffNet AI — Online Code Scaling & Bottleneck Predictor" />
   <meta property="og:description" content="Predict runtime/memory growth, SLA breaking points (N*), and exact slow lines before launch. Free, open-source, MIT, zero server, zero API keys." />
   <meta property="og:type" content="website" />
@@ -63,8 +63,9 @@
 
     .grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 16px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .grid > *, .grid-2 > * { min-width: 0; }
     @media (max-width: 920px) { .grid, .grid-2 { grid-template-columns: 1fr; } }
-    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; min-width: 0; }
     .card + .card { margin-top: 14px; }
     .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
     .card-title { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
@@ -153,6 +154,34 @@
     th { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
     pre.code-block { background: #06090e; border: 1px solid var(--line); border-radius: 12px; padding: 13px; overflow-x: auto; font-size: 12px; line-height: 1.55; color: #dbeafe; margin: 0; }
     details summary { cursor: pointer; font-weight: 700; font-size: 12px; color: var(--cyan); }
+
+    /* Interactive AI Chat */
+    .chat-shell { display: flex; flex-direction: column; gap: 12px; }
+    .chat-topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+    .chat-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chat-messages { display: flex; flex-direction: column; gap: 12px; min-height: 310px; max-height: 500px; overflow-y: auto; padding: 12px; background: #06090e; border: 1px solid var(--line); border-radius: 14px; }
+    .chat-msg { display: flex; gap: 9px; align-items: flex-start; max-width: 100%; }
+    .chat-msg.user { justify-content: flex-end; }
+    .chat-avatar { width: 30px; height: 30px; border-radius: 9px; background: var(--lime); color: #080c12; font-weight: 900; font-size: 12px; display: grid; place-items: center; flex-shrink: 0; margin-top: 2px; }
+    .chat-bubble { border-radius: 14px; padding: 10px 13px; font-size: 13px; line-height: 1.55; max-width: min(86%, 760px); word-break: break-word; overflow-wrap: anywhere; }
+    .chat-bubble.user { background: rgba(163,230,53,0.16); border: 1px solid rgba(163,230,53,0.42); color: var(--ink); border-bottom-right-radius: 4px; }
+    .chat-bubble.bot { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink); border-top-left-radius: 4px; width: 100%; }
+    .chat-meta { font-size: 10.5px; font-weight: 700; color: var(--cyan); margin-bottom: 5px; letter-spacing: 0.02em; }
+    .chat-think { margin-bottom: 7px; padding: 6px 9px; background: rgba(34,211,238,0.06); border: 1px solid rgba(34,211,238,0.2); border-radius: 9px; font-size: 11.5px; color: #b7c9dc; }
+    .chat-think summary { font-size: 10.5px; font-weight: 700; color: var(--cyan); cursor: pointer; }
+    .chat-think div { margin-top: 4px; }
+    .chat-body { color: var(--ink); }
+    .chat-inline { background: rgba(255,255,255,0.08); padding: 1px 5px; border-radius: 5px; font-size: 12px; color: var(--lime); }
+    .chat-code-wrap { position: relative; margin-top: 9px; }
+    .chat-code-wrap pre.code-block { padding-right: 96px; }
+    .chat-copy-code { position: absolute; top: 8px; right: 8px; font-size: 10.5px; padding: 4px 9px; z-index: 2; }
+    .chat-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chat-input-row { display: grid; grid-template-columns: 1fr auto; gap: 9px; align-items: end; }
+    @media (max-width: 560px) { .chat-input-row { grid-template-columns: 1fr; } #chatSendBtn { width: 100%; } .chat-bubble { max-width: 96%; } textarea#chatInput { min-height: 76px; } }
+    textarea#chatInput { width: 100%; min-height: 62px; max-height: 180px; resize: vertical; background: #06090e; color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; font-size: 12.5px; line-height: 1.5; outline: none; }
+    textarea#chatInput:focus { border-color: var(--lime); }
+    .chat-hint-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
+
     #toastBanner { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px); opacity: 0; background: var(--lime); color: #080c12; font-weight: 800; font-size: 12.5px; padding: 9px 18px; border-radius: 999px; transition: all 0.2s ease; pointer-events: none; z-index: 99; }
     #toastBanner.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     footer { margin-top: 30px; text-align: center; color: var(--muted); font-size: 12px; }
@@ -178,7 +207,8 @@
 
     <div class="nav-row">
       <div class="nav-tabs" role="tablist">
-        <button class="tab-btn active" type="button" data-tab="studio">Analyze &amp; Reason</button>
+        <button class="tab-btn active" type="button" data-tab="chat">AI Chat</button>
+        <button class="tab-btn" type="button" data-tab="studio">Analyze &amp; Reason</button>
         <button class="tab-btn" type="button" data-tab="compare">Compare A vs B</button>
         <button class="tab-btn" type="button" data-tab="ci">CI Gate &amp; CLI</button>
         <button class="tab-btn" type="button" data-tab="bench">Benchmarks &amp; Model Card</button>
@@ -189,8 +219,40 @@
       </div>
     </div>
 
-    <!-- TAB 1: STUDIO -->
-    <section id="tab-studio" class="tab-panel active">
+    <!-- TAB 1: AI CHAT -->
+    <section id="tab-chat" class="tab-panel active">
+      <div class="card chat-shell">
+        <div class="chat-topbar">
+          <div>
+            <div class="card-title" style="color:var(--lime)">CliffNet AI Chatbot</div>
+            <div style="font-size:12px;color:var(--muted)">Multi-turn code scaling, plain-English explanations, bottleneck blame &amp; auto-fix rewrites.</div>
+          </div>
+          <div class="chat-actions">
+            <button type="button" class="sec-btn" id="chatAttachStudioBtn">Attach Studio Code</button>
+            <button type="button" class="sec-btn" id="chatOpenStudioBtn">Open Heatmap →</button>
+            <button type="button" class="sec-btn" id="chatExportBtn">Export .md</button>
+            <button type="button" class="sec-btn" id="chatNewBtn">New Chat</button>
+          </div>
+        </div>
+
+        <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
+
+        <div class="chat-chips" id="chatChips" aria-label="Quick prompts"></div>
+
+        <div class="chat-input-row">
+          <textarea id="chatInput" spellcheck="false" placeholder="Paste code or ask 'Fix it', 'What happens at 100,000 users?', 'Explain like I am 10'…" aria-label="Chat message input"></textarea>
+          <button type="button" class="run-btn" id="chatSendBtn">Send →</button>
+        </div>
+
+        <div class="chat-hint-bar">
+          <span>Runs CliffNet + CliffLM locally in-browser — zero API keys, zero data sent to servers.</span>
+          <span class="mono">Enter to send · Shift+Enter newline</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: STUDIO -->
+    <section id="tab-studio" class="tab-panel">
       <div class="card" id="plainCard" style="display:none;margin-bottom:14px;border-color:rgba(163,230,53,0.35)"></div>
 
       <div class="action-bar">
@@ -381,12 +443,12 @@
       </div>
     </section>
 
-    <!-- TAB 3: CI GATE & CLI -->
+    <!-- TAB 4: CI GATE & CLI -->
     <section id="tab-ci" class="tab-panel">
-      <div class="grid">
+      <div class="grid-2">
         <div class="card">
           <div class="card-head">
-            <span class="card-title">Local CLI &amp; Repo Scanner</span>
+            <span class="card-title">Local CLI, SARIF &amp; Pytest Helper</span>
             <button type="button" class="sec-btn" id="copyCliBtn">Copy</button>
           </div>
           <pre class="code-block" id="cliBlock">git clone https://github.com/tarang18/cliffnet-ai.git
@@ -399,17 +461,24 @@ python -m src.cli path/to/file.py --func f --n-arg n --budget 1s
 # Regenerate all v4 dataset & ablation results (Python 3.12+)
 python scripts/reproduce.py --seed 42
 
-# v2 Auto-Fix Diff + CliffLM reasoning + CI repo gate
+# v2 Auto-Fix Diff + CI gate + SARIF 2.1.0 for GitHub Code Scanning
 python -m cliffnet.cli path/to/file.py --diff-fix
-python -m cliffnet.cli --scan src/ --fail-above O(n^2)</pre>
+python -m cliffnet.cli --scan src/ --fail-above O(n^2)
+python -m cliffnet.cli --scan src/ --fail-above O(n^2) --format sarif &gt; cliffnet.sarif
+
+# Pytest assertion helper (uses oracle-v2.0.0 on Python 3.12+)
+python -c "from src.pytest_helper import assert_complexity; print(assert_complexity.__doc__)"</pre>
         </div>
         <div class="card">
           <div class="card-head">
-            <span class="card-title">GitHub Actions PR Gate</span>
+            <span class="card-title">GitHub Actions PR Gate (with SARIF Annotations)</span>
             <button type="button" class="sec-btn" id="copyGhaBtn">Copy</button>
           </div>
           <pre class="code-block" id="ghaBlock">name: CliffNet Complexity Gate
 on: [pull_request]
+permissions:
+  security-events: write
+  contents: read
 jobs:
   complexity:
     runs-on: ubuntu-latest
@@ -419,7 +488,36 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install numpy
-      - run: python -m cliffnet.cli --scan src/ --fail-above O(n^2)</pre>
+      - run: python -m cliffnet.cli --scan src/ --fail-above O(n^2) --format sarif &gt; cliffnet.sarif
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: cliffnet.sarif</pre>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top:14px">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Pre-Commit Hook (<span style="text-transform:none">.pre-commit-hooks.yaml</span>)</span>
+          </div>
+          <pre class="code-block">repos:
+  - repo: https://github.com/tarang18/cliffnet-ai
+    rev: main
+    hooks:
+      - id: cliffnet-complexity-gate</pre>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Hosting &amp; Optional Vercel REST API</span>
+          </div>
+          <p style="font-size:12.5px;color:#cbd5e1;margin:0 0 8px">
+            <strong>Live now:</strong> GitHub Pages CDN (HTTPS, free, zero backend):
+            <code class="chat-inline">tarang18.github.io/cliffnet-ai</code>
+          </p>
+          <p style="font-size:12.5px;color:#cbd5e1;margin:0 0 8px">
+            <strong>Optional 1-click Vercel deploy:</strong> Import this repo in Vercel to serve <code class="chat-inline">docs/</code> plus the serverless <code class="chat-inline">POST /api/chat</code> endpoint (<code class="chat-inline">vercel.json</code> + <code class="chat-inline">api/chat.js</code>, zero API keys required).
+          </p>
         </div>
       </div>
     </section>
@@ -442,7 +540,8 @@ jobs:
     </footer>
   </div>
   <div id="toastBanner" role="status" aria-live="polite"></div>
-  <script src="./app.js"></script>
-  <script src="./extras.js"></script>
+  <script src="./app.js?v=4"></script>
+  <script src="./extras.js?v=4"></script>
+  <script src="./chat.js?v=4"></script>
 </body>
 </html>

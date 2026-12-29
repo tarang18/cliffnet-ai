@@ -73,6 +73,7 @@ def main() -> None:
     parser.add_argument("--diff-fix", action="store_true", help="Print unified diff for auto-optimized code")
     parser.add_argument("--calibrate-snippet", action="store_true", help="Print CPU self-calibration snippet")
     parser.add_argument("--json", action="store_true", help="Emit raw JSON report")
+    parser.add_argument("--format", choices=("text", "json", "sarif"), default="text", help="Output format (sarif for GitHub Code Scanning)")
     args = parser.parse_args()
 
     if args.calibrate_snippet:
@@ -107,7 +108,25 @@ def main() -> None:
                     failed.append(row)
             except Exception as exc:
                 results.append({"file": fp, "error": str(exc)})
-        if args.json:
+        if args.format == "sarif":
+            sarif = {
+                "version": "2.1.0",
+                "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+                "runs": [{
+                    "tool": {"driver": {"name": "CliffNet AI", "version": "4.0.0", "informationUri": "https://tarang18.github.io/cliffnet-ai/"}},
+                    "results": [
+                        {
+                            "ruleId": f"cliffnet/{r['big_o']}",
+                            "level": "error" if r in failed else "warning",
+                            "message": {"text": f"{r['file']}: predicted {r['big_o']} (alpha={r['alpha']:.2f}, beta={r['beta']:.2f}, CC={r['cc']}, MI={r['mi']})"},
+                            "locations": [{"physicalLocation": {"artifactLocation": {"uri": r["file"].replace("\\", "/")}, "region": {"startLine": 1}}}],
+                        }
+                        for r in results if "error" not in r and (r in failed or _rank_class(r["big_o"]) >= 4)
+                    ],
+                }],
+            }
+            print(json.dumps(sarif, indent=2))
+        elif args.json or args.format == "json":
             print(json.dumps({"scanned": len(results), "failed": len(failed), "results": results}, indent=2))
         else:
             print(f"CliffNet CI Scan ({len(results)} files):")

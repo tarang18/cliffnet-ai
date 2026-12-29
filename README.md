@@ -10,7 +10,7 @@
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B%20%7C%203.12%2B%20oracle-22d3ee.svg)](pyproject.toml)
 [![CPU Only](https://img.shields.io/badge/Inference-CPU--Only%20Offline-34d399.svg)](docs/LIMITS.md)
 
-**[Live Browser Studio →](https://tarang18.github.io/cliffnet-ai/)** · **[Full Results Table](results/RESULTS.md)** · **[Design Decisions](docs/DECISIONS.md)** · **[Known Limits](docs/LIMITS.md)** · **[Model Card](MODEL_CARD.md)**
+**[Live AI Chat & Studio →](https://tarang18.github.io/cliffnet-ai/)** · **[Full Results Table](results/RESULTS.md)** · **[Design Decisions](docs/DECISIONS.md)** · **[Known Limits](docs/LIMITS.md)** · **[Model Card](MODEL_CARD.md)**
 
 </div>
 
@@ -26,9 +26,11 @@ Most complexity tools emit coarse Big-O guesses (`"O(n)"` vs `"O(n^2)"`) with no
    - **Unified `ModelAdapter`:** `GBDTAdapter` (pinned pure-NumPy fallback), `EncoderAdapter` (pure-NumPy AST self-attention multi-task encoder), `QwenGGUFAdapter` (`Qwen2.5-Coder-1.5B-Instruct` 4-bit GGUF + GBNF grammar + SHA-256 pin), plus `always-O(n)`, `static_rules`, and `probe_only` baselines.
    - **Exact JSON contract:** Draft 2020-12 schema + GBNF grammar + abstention (`abstain: true|false`) + one-shot startup host calibration kernel converting `coef_ops → seconds` without ever running the target function at inference.
 
-2. **`cliffnet/` (`v2.0.0`) + `CliffLM v1.0` — Live Browser Studio & Auto-Optimizer CLI**
+2. **`cliffnet/` (`v2.0.0`) + `CliffLM v1.0` — Interactive AI Chat, Live Browser Studio & CI/SARIF Gate**
+   - **`AI Chat` default tab** (`docs/chat.js`): multi-turn offline chatbot with streaming replies, `localStorage` persistence, quick-reply chips, plain-English ELI5 mode, auto-fix rewrites, `N`-user scale forecasts, strict JSON export, and `.md` chat download — zero API keys, zero data leaving your browser.
    - Runs **two pure-NumPy neural models** directly in any browser with zero backend: `CliffNet v2.0` (`7,907` params) + `CliffLM v1.0` (`39,933` params, 4-head causal decoder-only Transformer streaming `<think>...</think> <answer>...</answer>` traces).
-   - Includes McCabe/Cognitive/Halstead/MI static metrics, safe auto-optimizer rewrites with unified diffs, and CI `--scan <dir> --fail-above <Big-O>` PR gating.
+   - Includes **A/B Compare**, **Scale Simulator**, **Shareable `#s=` links**, **PNG Card export**, McCabe/Cognitive/Halstead/MI metrics, safe auto-optimizer diffs, **`--format sarif`** (SARIF 2.1.0 for GitHub Code Scanning PR annotations), **`.pre-commit-hooks.yaml`**, and **`src/pytest_helper.py`** (`assert_complexity`).
+   - **Hosting:** Live on GitHub Pages (free HTTPS CDN). Includes optional **`vercel.json` + `api/chat.js`** (`POST /api/chat`) for 1-click Vercel static + serverless hosting.
 
 ---
 
@@ -119,14 +121,32 @@ Example output:
 python scripts/reproduce.py --seed 42
 ```
 
-### 3. Auto-Optimizer Diff, CI Gate & Live Studio (`cliffnet/`)
+### 3. Auto-Optimizer Diff, CI/SARIF Gate, Pre-Commit & Pytest Helper
 ```bash
 python -m cliffnet.cli path/to/script.py --diff-fix
 python -m cliffnet.cli --scan src/ --fail-above O(n^2)
+python -m cliffnet.cli --scan src/ --fail-above O(n^2) --format sarif > cliffnet.sarif
 python -m cliffnet.cli --calibrate-snippet
 ```
+Pre-commit hook (`.pre-commit-config.yaml`):
+```yaml
+repos:
+  - repo: https://github.com/tarang18/cliffnet-ai
+    rev: main
+    hooks:
+      - id: cliffnet-complexity-gate
+```
+Pytest assertion (`Python 3.12+` oracle):
+```python
+from src.pytest_helper import assert_complexity
+assert_complexity(my_fn, {"kind": "list_int", "size_param": "arr", "scale": "poly"}, max_time="O(n log n)")
+```
 
-### 4. Run Test Suites
+### 4. Hosting (Live + Optional Vercel Serverless)
+- **Live now (GitHub Pages):** `https://tarang18.github.io/cliffnet-ai/` (free HTTPS CDN, runs entirely client-side).
+- **Optional Vercel deploy:** Import this repository into Vercel — `vercel.json` serves `docs/` and exposes `POST /api/chat` (`api/chat.js`, zero external API keys required).
+
+### 5. Run Test Suites
 ```bash
 python -m unittest discover -s tests -v        # v2 + CliffLM (Python 3.11+)
 python -m unittest discover -s tests_src -v    # v4 empirical oracle & predictor (Python 3.12+)
@@ -134,10 +154,32 @@ python -m unittest discover -s tests_src -v    # v4 empirical oracle & predictor
 
 ---
 
+## Competitive Comparison (GitHub Ecosystem)
+
+| Tool | Primary Focus | Time & Space Big-O | Budget Knee (`n*`) | Line Blame | Static / No-Run Mode | CI / Test Gate | Offline Browser Chat |
+|---|---|---|---|---|---|---|---|
+| **`CliffNet AI` (this repo)** | Scaling laws, knee `n*`, line blame & offline AI chat | Yes (both) | **Yes** | **Yes** (`sys.monitoring` + attention) | Yes (AST + GBDT/Encoder) | SARIF, pre-commit, pytest | **Yes** |
+| `pberkes/big_O` | Runtime curve fitting | Time only | No | No | No (runs code) | Library only | No |
+| `plasma-umass/scalene` | CPU/GPU/memory profiler | No (absolute profile) | No | Yes (runtime + native C) | No | CLI/HTML | No |
+| `bloomberg/memray` + `pytest-memray` | Native/Python heap profiler | No (peak/alloc traces) | No | Yes (alloc stacks) | No | `pytest-memray` | No |
+| `P403n1x87/austin` | Frame-stack sampling profiler | No | No | Yes (threads/sampling) | No | CLI/TUI | No |
+| `rohaquinlop/complexipy` | Cognitive complexity linter | No | No | Function-level | Yes (Rust AST) | CLI / CI / SARIF-style | No |
+| `radon` / `flake8-mccabe` | Cyclomatic / MI / Halstead | No | No | Function-level | Yes | CLI / flake8 | No |
+| `CodSpeedHQ/action` (`pytest-codspeed`) | Continuous perf regression CI | No (relative delta) | No | Flamegraph diff | No | GitHub PR bot | No |
+| `pyinstrument` / `pytest-benchmark` | Call-tree timing / microbench | No | No | Call stacks | No | pytest | No |
+| `facebookresearch/BigOBench` / `CodeComplex` | Research datasets & benchmarks | Big-O labels | No | No (function-level) | Benchmark corpora | N/A | No |
+
+> **What CliffNet AI still does NOT do** (tracked honestly as future roadmap items): C/Rust/native extension profiling (use `scalene`/`memray`), multi-thread GIL contention profiling (use `austin`), Speedscope/flamegraph export, VS Code inline lens extension, a GitHub PR comment bot backed by `GITHUB_TOKEN`, longitudinal cross-commit dashboards (use `CodSpeed`), and GPU-hosted 1–3B QLoRA LLM inference (`Qwen2.5-Coder-1.5B-Instruct`).
+
+---
+
 ## Repository Structure
 
 ```text
+api/              # Optional Vercel serverless POST /api/chat endpoint (zero API key)
 config/           # Pinned default.toml (SHA-256 hashes), class_vocab, output_schema, grammar.gbnf, builtin_costs
+.pre-commit-hooks.yaml  # Pre-commit complexity gate hook
+vercel.json       # Optional 1-click Vercel hosting config
 src/              # v4.0.0 empirical oracle, dataset miner, unified adapters, evaluator & predict CLI
   oracle/         # sys.monitoring (LINE|JUMP) + tracemalloc + Lawson-Hanson NNLS + K=3 stability
   data/           # 4-repo miner, 30 adversarial seeds, AST-hash dedup, repo-level split, features

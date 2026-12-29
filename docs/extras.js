@@ -281,10 +281,12 @@
   window.__CLIFFNET_HYDRATE_HASH__ = () => {
     const st = decodeShareHash();
     if (!st || !st.code) return false;
+    document.querySelector('[data-tab="studio"]')?.click();
     window.__CLIFFNET_ENGINE__.setCodeAndRun(st.code, st.lang || 'python');
     showToast('Loaded shared analysis from URL!');
     return true;
   };
+  window.addEventListener('hashchange', () => { window.__CLIFFNET_HYDRATE_HASH__?.(); });
 
   document.addEventListener('DOMContentLoaded', () => {
     // Plain English vs Engineer toggle

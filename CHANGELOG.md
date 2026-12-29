@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.1.0] — 2026-12-29
+### Added (`AI Chat`, Competitive CI Integrations & Optional Hosting)
+- **Interactive AI Chat (`docs/chat.js`)**: New default tab powered locally by `CliffNet v2` + `CliffLM v1` + auto-optimizer (`localStorage` history, streaming replies, suggestion chips, ELI5 mode, `N`-user scale forecasts, strict v4 JSON output, `.md` export, Studio code sync, `?v=4` cache-busting).
+- **Share-link tab routing**: Opening `#s=` links now auto-switches to the `Analyze & Reason` tab.
+- **CI & Testing Integrations**: Added `--format sarif` (SARIF 2.1.0 for GitHub Code Scanning PR annotations) to `cliffnet/cli.py`, `.pre-commit-hooks.yaml`, and `src/pytest_helper.py` (`assert_complexity`).
+- **Optional Vercel Hosting**: Added `vercel.json` + CommonJS `api/chat.js` (`POST /api/chat`, indent-aware loop depth tracking, `405`/`400` guards, zero external API keys) alongside existing live GitHub Pages deployment.
+- **Docs**: Added competitive landscape comparison matrix and honest roadmap gaps to `README.md`.
+
 ## [4.0.0] — 2026-12-29
 ### Added (`src/` Empirical Oracle & Offline Scaling Predictor)
 - **Phase 1 Oracle (`oracle-v2.0.0`)**: Python ≥3.12 `sys.monitoring` (`LINE | JUMP` for PEP 709 comprehensions) + `tracemalloc` snapshot diffs keyed by `(file, lineno, func, code_obj)`, `6` strategies (`sorted`, `reverse_sorted`, `random`, `all_equal`, `duplicated`, `adversarial`), joint arg expansion, per-function batch subprocess sandbox with hard time/memory caps & early abort, pure-NumPy Lawson–Hanson NNLS per-line-first aggregation, worst-case time ensemble, `K=3` stability gate.
