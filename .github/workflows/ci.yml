@@ -6,7 +6,8 @@ on:
     branches: ["main"]
 
 jobs:
-  test:
+  test-v2:
+    name: CliffNet v2 + CliffLM (Python 3.11)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,3 +16,16 @@ jobs:
           python-version: "3.11"
       - run: pip install -r requirements.txt
       - run: python -m unittest discover -s tests -v
+
+  test-v4-src:
+    name: Empirical Oracle & Predictor (Python 3.13)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install numpy
+      - run: python -m unittest discover -s tests_src -v
+      - run: python -m py_compile scripts/reproduce.py scripts/train_qwen_lora.py
+      - run: python -m src.cli cliffnet/optimizer.py --func auto_optimize_python --n-arg source --budget 1s

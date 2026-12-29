@@ -6,3 +6,6 @@ __pycache__/
 venv/
 .DS_Store
 Thumbs.db
+data/repos/
+data/v4/oracle_cache.jsonl
+config/host_calibration.json

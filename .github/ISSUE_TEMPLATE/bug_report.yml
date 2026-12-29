@@ -1,0 +1,26 @@
+name: Bug report
+description: Report a bug, schema mismatch, or wrong complexity prediction
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the unexpected behavior and include the exact command/function if possible.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      placeholder: "python -m src.cli file.py --func f --n-arg n --budget 1s"
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "OS, Python version (e.g. 3.14.5), numpy version"
+    validations:
+      required: true

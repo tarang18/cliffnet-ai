@@ -1,0 +1,22 @@
+# GBNF grammar for llama.cpp / Ollama constrained decoding of exact output JSON contract
+root ::= "{" "\"size_parameter\":" string "," "\"time\":" time-obj "," "\"space\":" space-obj "," "\"knee\":" knee-obj "," "\"blame\":" blame-arr "," "\"confidence\":" prob "," "\"abstain\":" boolean "}"
+
+time-obj ::= "{" "\"class\":" complexity "," "\"coef_ops\":" number "," "\"r2\":" signed-prob "}"
+space-obj ::= "{" "\"class\":" complexity "," "\"coef_bytes\":" number "," "\"r2\":" signed-prob "}"
+knee-obj ::= "{" "\"resource\":" resource "," "\"budget\":" string "," "\"n_crit\":" nullable-number "," "\"n_crit_bucket\":" bucket "}"
+
+blame-arr ::= "[" (blame-item ("," blame-item){0,7})? "]"
+blame-item ::= "{" "\"line\":" posint "," "\"role\":" role "," "\"resource\":" resource "," "\"class\":" complexity "," "\"share\":" prob "," "\"confidence\":" prob "}"
+
+complexity ::= "\"O(1)\"" | "\"O(log n)\"" | "\"O(n)\"" | "\"O(n log n)\"" | "\"O(n*m)\"" | "\"O(n**2)\"" | "\"O(n**2 log n)\"" | "\"O(n**3)\"" | "\"O(2**n)\"" | "\"O(n!)\""
+role ::= "\"dominant\"" | "\"contributing\"" | "\"constant_factor\""
+resource ::= "\"time\"" | "\"memory\""
+bucket ::= "\"<1e2\"" | "\"1e2-1e3\"" | "\"1e3-1e4\"" | "\"1e4-1e5\"" | "\"1e5-1e6\"" | "\"1e6-1e7\"" | "\">1e7\"" | "\"none\""
+
+boolean ::= "true" | "false"
+nullable-number ::= number | "null"
+posint ::= [1-9] [0-9]*
+number ::= [0-9]+ ("." [0-9]+)? ([eE] [+-]? [0-9]+)?
+prob ::= "0" ("." [0-9]+)? | "1" (".0" "0"*)?
+signed-prob ::= "-"? prob
+string ::= "\"" ([^"\\] | "\\" ["\\/bfnrt])* "\""

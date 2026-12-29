@@ -1,0 +1,18 @@
+# Changelog
+
+## [4.0.0] — 2026-12-29
+### Added (`src/` Empirical Oracle & Offline Scaling Predictor)
+- **Phase 1 Oracle (`oracle-v2.0.0`)**: Python ≥3.12 `sys.monitoring` (`LINE | JUMP` for PEP 709 comprehensions) + `tracemalloc` snapshot diffs keyed by `(file, lineno, func, code_obj)`, `6` strategies (`sorted`, `reverse_sorted`, `random`, `all_equal`, `duplicated`, `adversarial`), joint arg expansion, per-function batch subprocess sandbox with hard time/memory caps & early abort, pure-NumPy Lawson–Hanson NNLS per-line-first aggregation, worst-case time ensemble, `K=3` stability gate.
+- **Hand-Adjudicated Acceptance (`n=10`)**: `100%` time agreement, `90%` space agreement, `100%` self-consistency, `100%` exact 2-run repeatability.
+- **Phase 2 Corpus**: `534` mined pure functions across `4` public repos (`algorithms`, `thealgorithms`, `more_itertools`, `boltons`), Python stdlib, and `30` adversarial seeds → `532` AST-deduped → `395` stable / `137` unstable explicitly logged; strict repo-level split (`train=192`, `val=10`, `cal=6`, `test=187`); leak-free early-3-point probe summary + `no_probe_dataset.jsonl`.
+- **Phase 3–5**: Unified `ModelAdapter` (`GBDTAdapter`, `EncoderAdapter`, `QwenGGUFAdapter`, baselines), strict Draft 2020-12 JSON schema + GBNF grammar + abstention, one-shot startup host calibration kernel, CLI `src.cli` (`predict`), `scripts/reproduce.py`, QLoRA/GGUF scripts, `config/default.toml` with pinned SHA-256 hashes, `docs/{PLAN,DECISIONS,LIMITS}.md`, and `results/RESULTS.md`.
+- **Repo Standards**: Added `pyproject.toml`, `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, GitHub issue templates, and dual-version CI (`Python 3.11` + `3.13`).
+
+## [2.0.0] — 2026-12-29
+### Added (`cliffnet/` + `CliffLM v1` Live Studio)
+- `CliffLM v1.0`: `39,933`-param pure-NumPy 4-head causal decoder-only Transformer (`grad check 1.09e-07`, `val_exact_match=100%`) streaming `<think>...</think> <answer>...</answer>` offline in Python and browser JS.
+- Temperature scaling (`ECE 0.0011 → 0.0`), Shannon entropy, OOD centroid trust tier, static metrics (`CC`, `Cognitive`, `Halstead`, `MI`), auto-optimizer diff/speedup, CI `--scan` gate, UTF-8 BOM safety, 3-tab multi-language GitHub Pages studio.
+
+## [1.0.0] — 2026-12-29
+### Added
+- Initial pure-NumPy AST Self-Attention scaling-law AI (`7,907` params, `4.53e-08` gradient check), timeout-cliff solver, Flask API, and zero-backend GitHub Pages demo.

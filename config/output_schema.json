@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Python Scaling Prediction Output Contract",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["size_parameter", "time", "space", "knee", "blame", "confidence", "abstain"],
+  "properties": {
+    "size_parameter": { "type": "string", "minLength": 1 },
+    "time": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["class", "coef_ops", "r2"],
+      "properties": {
+        "class": {
+          "type": "string",
+          "enum": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n*m)", "O(n**2)", "O(n**2 log n)", "O(n**3)", "O(2**n)", "O(n!)"]
+        },
+        "coef_ops": { "type": "number", "minimum": 0.0 },
+        "r2": { "type": "number", "minimum": -1.0, "maximum": 1.0 }
+      }
+    },
+    "space": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["class", "coef_bytes", "r2"],
+      "properties": {
+        "class": {
+          "type": "string",
+          "enum": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n*m)", "O(n**2)", "O(n**2 log n)", "O(n**3)", "O(2**n)", "O(n!)"]
+        },
+        "coef_bytes": { "type": "number", "minimum": 0.0 },
+        "r2": { "type": "number", "minimum": -1.0, "maximum": 1.0 }
+      }
+    },
+    "knee": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["resource", "budget", "n_crit", "n_crit_bucket"],
+      "properties": {
+        "resource": { "type": "string", "enum": ["time", "memory"] },
+        "budget": { "type": "string", "minLength": 1 },
+        "n_crit": { "type": ["number", "null"], "minimum": 0.0 },
+        "n_crit_bucket": {
+          "type": "string",
+          "enum": ["<1e2", "1e2-1e3", "1e3-1e4", "1e4-1e5", "1e5-1e6", "1e6-1e7", ">1e7", "none"]
+        }
+      }
+    },
+    "blame": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["line", "role", "resource", "class", "share", "confidence"],
+        "properties": {
+          "line": { "type": "integer", "minimum": 1 },
+          "role": { "type": "string", "enum": ["dominant", "contributing", "constant_factor"] },
+          "resource": { "type": "string", "enum": ["time", "memory"] },
+          "class": {
+            "type": "string",
+            "enum": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n*m)", "O(n**2)", "O(n**2 log n)", "O(n**3)", "O(2**n)", "O(n!)"]
+          },
+          "share": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+          "confidence": { "type": "number", "minimum": 0.0, "maximum": 1.0 }
+        }
+      }
+    },
+    "confidence": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+    "abstain": { "type": "boolean" }
+  }
+}

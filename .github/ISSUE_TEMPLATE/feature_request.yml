@@ -1,0 +1,19 @@
+name: Feature request
+description: Suggest an adversarial seed, backend adapter, or oracle improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem statement
+      description: What complexity pattern, metric, or workflow is missing?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed approach
+      description: Outline how it should integrate with the oracle, schema, or adapter interface.
+    validations:
+      required: true

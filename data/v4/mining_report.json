@@ -1,0 +1,1278 @@
+{
+  "repos": {
+    "algorithms": {
+      "accepted_pure": 240,
+      "skipped_reasons": {
+        "external_ref_Any": 8,
+        "external_ref_Generator": 4,
+        "arg_count": 48,
+        "external_ref_i": 1,
+        "external_ref__dfs": 8,
+        "private_or_test": 81,
+        "external_ref__backtrack": 5,
+        "external_ref__add_pair_v1": 1,
+        "external_ref__add_pair_v2": 1,
+        "external_ref__elias_generic": 2,
+        "length_bounds": 16,
+        "external_ref__helper_topdown": 1,
+        "external_ref__INT_MAX": 1,
+        "external_ref_hosoya": 1,
+        "external_ref_Job": 1,
+        "external_ref_Item": 1,
+        "external_ref__INF": 2,
+        "external_ref_x": 3,
+        "external_ref__INT_MIN": 1,
+        "external_ref__initialize_single_source": 2,
+        "external_ref_UndirectedGraphNode": 3,
+        "external_ref_Union": 1,
+        "external_ref_TraversalState": 1,
+        "external_ref_Iterator": 1,
+        "external_ref__build_graph": 1,
+        "external_ref__bfs": 1,
+        "external_ref__GRAY": 1,
+        "external_ref_ListNode": 1,
+        "external_ref_Node": 14,
+        "external_ref_RandomListNode": 2,
+        "external_ref_object": 8,
+        "external_ref__check_coprime": 1,
+        "external_ref__l2_distance": 1,
+        "external_ref_decimal_to_binary_util": 1,
+        "external_ref_secrets": 2,
+        "external_ref_factorial": 1,
+        "external_ref_complex": 1,
+        "external_ref__euler_totient": 1,
+        "external_ref_gcd": 1,
+        "external_ref_trailing_zero": 1,
+        "external_ref__helper": 1,
+        "external_ref__helper2": 1,
+        "external_ref__is_prime": 1,
+        "external_ref_goldbach": 1,
+        "external_ref__find_factorial": 1,
+        "external_ref_linear_regression": 2,
+        "external_ref__extended_gcd": 1,
+        "external_ref_pi": 1,
+        "external_ref_Monomial": 1,
+        "external_ref_Polynomial": 1,
+        "external_ref__row_kills": 1,
+        "external_ref_identity": 1,
+        "external_ref__array_is_matrix": 1,
+        "external_ref__get_minor": 1,
+        "external_ref__KEYBOARD_ROWS": 1,
+        "external_ref__bitonic_merge": 1,
+        "external_ref__is_sorted": 1,
+        "external_ref__insertion_sort": 1,
+        "external_ref__max_heapify": 1,
+        "external_ref__min_heapify": 1,
+        "external_ref__merge": 1,
+        "external_ref__quick_sort_recursive": 1,
+        "external_ref__stooge_sort": 1,
+        "external_ref__count_frequency": 1,
+        "external_ref__update_bit_sum": 1,
+        "forbidden_re": 1,
+        "external_ref_item": 1,
+        "external_ref__TrieNode": 1,
+        "external_ref__fb": 1,
+        "external_ref__remove_punctuation": 4,
+        "external_ref_Sequence": 1,
+        "external_ref__common_prefix": 1,
+        "external_ref__longest_common_recursive": 1,
+        "global_or_nonlocal": 1,
+        "external_ref__lcs": 1,
+        "external_ref_ascii_lowercase": 1,
+        "external_ref_RollingHash": 1,
+        "external_ref__reverse_list": 1,
+        "forbidden_urllib": 1,
+        "external_ref__MORSE_CODE": 1,
+        "external_ref_convert_morse_word": 1
+      }
+    },
+    "thealgorithms": {
+      "accepted_pure": 240,
+      "skipped_reasons": {
+        "private_or_test": 101,
+        "arg_count": 314,
+        "external_ref_np": 45,
+        "external_ref_FilterType": 2,
+        "external_ref_create_all_state": 1,
+        "external_ref_create_state_space_tree": 3,
+        "length_bounds": 110,
+        "external_ref_backtrack": 4,
+        "external_ref_is_valid": 1,
+        "external_ref_open_knight_tour_helper": 1,
+        "external_ref_printboard": 1,
+        "forbidden_print": 19,
+        "external_ref_depth_first_search": 3,
+        "external_ref_Matrix": 3,
+        "external_ref_validate_board_and_word": 1,
+        "external_ref_bin": 13,
+        "external_ref_fwht_xor": 1,
+        "external_ref_fwht_or": 1,
+        "external_ref_fwht_and": 1,
+        "external_ref_gray_code_sequence_string": 1,
+        "external_ref_hashlib": 1,
+        "external_ref_sha256": 1,
+        "external_ref_build_merkle_tree": 1,
+        "external_ref_Validator": 1,
+        "external_ref_Callable": 1,
+        "external_ref_Literal": 2,
+        "external_ref_compare_string": 1,
+        "external_ref_Sequence": 3,
+        "external_ref_is_for_table": 1,
+        "external_ref_Image": 5,
+        "external_ref_rule_30_step": 1,
+        "forbidden_random": 8,
+        "varargs_or_kwonly": 2,
+        "external_ref_check_keys": 2,
+        "external_ref_encode_dict": 1,
+        "external_ref_decode_dict": 1,
+        "external_ref_B32_CHARSET": 1,
+        "external_ref__base10_to_85": 1,
+        "external_ref_dict2": 2,
+        "external_ref__normalize_key": 2,
+        "external_ref_generate_key": 2,
+        "external_ref_MORSE_CODE_DICT": 2,
+        "external_ref_encode_to_morse": 1,
+        "external_ref_MORSE_COMBINATIONS": 1,
+        "external_ref_ascii_uppercase": 1,
+        "external_ref_translate_message": 6,
+        "external_ref_REVERSE_DICT": 1,
+        "external_ref_Generator": 4,
+        "external_ref_generate_table": 3,
+        "external_ref_alphabet": 1,
+        "external_ref_encrypt": 2,
+        "external_ref_get_position": 1,
+        "external_ref_is_prime_low_num": 1,
+        "external_ref_decrypt": 1,
+        "external_ref_ksa": 1,
+        "external_ref_DEFAULT_BLOCK_SIZE": 1,
+        "forbidden_open": 1,
+        "external_ref_read_key_file": 1,
+        "external_ref_rabin_miller": 1,
+        "external_ref_remove_duplicates": 1,
+        "external_ref_LETTERS": 1,
+        "forbidden_glob": 2,
+        "external_ref_ascii_lowercase": 2,
+        "external_ref_B64_TO_BITS": 1,
+        "external_ref_BITS_TO_B64": 1,
+        "external_ref_format": 1,
+        "external_ref_binary_to_gray": 1,
+        "external_ref_gray_to_binary": 1,
+        "external_ref_BITS_TO_HEX": 1,
+        "external_ref_NumberWords": 1,
+        "external_ref_decimal_to_binary_recursive_helper": 1,
+        "external_ref_hex_table": 1,
+        "external_ref_SIUnit": 1,
+        "external_ref_BinaryUnit": 1,
+        "external_ref_ROMAN": 1,
+        "external_ref_BWTTransformDict": 1,
+        "parse_error": 3,
+        "external_ref_OSError": 4,
+        "external_ref_add_key_to_lexicon": 1,
+        "external_ref_read_file_binary": 2,
+        "external_ref__validated_alphabet": 2,
+        "external_ref_GasStation": 3,
+        "external_ref_product_sum": 1,
+        "external_ref_log2": 1,
+        "external_ref_MyNode": 6,
+        "external_ref_Any": 2,
+        "external_ref_Node": 24,
+        "external_ref_binary_tree_mirror_dict": 1,
+        "generator_object_not_consumed": 6,
+        "external_ref_TreeNode": 3,
+        "external_ref_BinaryTreeNode": 2,
+        "external_ref_binomial_coefficient": 1,
+        "external_ref_catalan_number": 1,
+        "external_ref_RedBlackTree": 1,
+        "external_ref_KDNode": 1,
+        "external_ref_Iterable": 1,
+        "external_ref_SortedLinkedList": 1,
+        "external_ref_LinkedList": 2,
+        "external_ref_Stack": 2,
+        "external_ref_PRECEDENCES": 1,
+        "external_ref_Iterator": 2,
+        "external_ref_OPERATORS": 1,
+        "external_ref_is_operand": 2,
+        "external_ref_TrieNode": 1,
+        "external_ref_zeros": 1,
+        "external_ref_pad": 1,
+        "external_ref_mgrid": 1,
+        "external_ref_zeros_like": 1,
+        "external_ref_x": 1,
+        "external_ref_column_based_sort": 1,
+        "external_ref__count_cross_inversions": 1,
+        "external_ref_choice": 1,
+        "external_ref_random_pivot": 1,
+        "external_ref_max_subarray": 1,
+        "external_ref_actual_power": 1,
+        "external_ref__fib": 1,
+        "external_ref_ceil_index": 1,
+        "external_ref_maxsize": 1,
+        "unsupported_decorator": 1,
+        "forbidden_sys": 2,
+        "external_ref__enforce_args": 3,
+        "external_ref_Result": 10,
+        "external_ref_significant_figures_color_values": 1,
+        "external_ref_multiplier_color_values": 1,
+        "external_ref_tolerance_color_values": 1,
+        "external_ref_temperature_coeffecient_color_values": 1,
+        "external_ref_band_types": 1,
+        "external_ref_valid_colors": 1,
+        "external_ref_pi": 1,
+        "inner_import": 1,
+        "external_ref__linear_interpolated_quantile": 2,
+        "external_ref_TRANSFORMATIONS": 1,
+        "external_ref_CUMULATIVE_PROBABILITIES": 1,
+        "external_ref_plt": 2,
+        "external_ref_colorsys": 1,
+        "external_ref_turtle": 1,
+        "external_ref_NDArray": 8,
+        "external_ref_MUTATION_PROBABILITY": 1,
+        "external_ref_Point": 1,
+        "external_ref__input": 3,
+        "external_ref_Queue": 1,
+        "external_ref_timeit": 1,
+        "external_ref_dfs": 1,
+        "external_ref_check_circuit_or_path": 1,
+        "external_ref_visited": 1,
+        "external_ref_get_distinct_edge": 1,
+        "external_ref_create_edge": 1,
+        "external_ref_node_eccentricity": 2,
+        "external_ref_node_closeness": 1,
+        "external_ref_node_farness": 1,
+        "external_ref_adjacency": 1,
+        "external_ref_validate_adjacency_list": 1,
+        "external_ref_get_edges": 1,
+        "external_ref_fill_row": 1,
+        "external_ref_TPos": 4,
+        "external_ref_Vertex": 1,
+        "global_or_nonlocal": 2,
+        "external_ref_topology_sort": 1,
+        "external_ref_InvalidGraphError": 1,
+        "external_ref_validate_graph": 1,
+        "external_ref_activity": 1
+      }
+    },
+    "more_itertools": {
+      "accepted_pure": 14,
+      "skipped_reasons": {
+        "arg_count": 55,
+        "external_ref__marker": 3,
+        "external_ref_wraps": 2,
+        "external_ref_compress": 1,
+        "external_ref_suppress": 1,
+        "generator_object_not_consumed": 18,
+        "varargs_or_kwonly": 19,
+        "length_bounds": 9,
+        "external_ref_tee": 4,
+        "external_ref_repeat": 5,
+        "external_ref_spy": 1,
+        "external_ref_repeat_each": 1,
+        "external_ref_takewhile": 1,
+        "external_ref_dropwhile": 1,
+        "external_ref_rstrip": 1,
+        "private_or_test": 24,
+        "external_ref_powerset": 1,
+        "external_ref_last": 1,
+        "external_ref_comb": 1,
+        "external_ref_flatten": 1,
+        "external_ref__concurrent_tee": 1,
+        "external_ref_count": 1,
+        "external_ref_mul": 2,
+        "external_ref_itertools_pairwise": 1,
+        "external_ref_filterfalse": 1,
+        "external_ref_itemgetter": 1,
+        "external_ref_sample": 2,
+        "external_ref_randrange": 1,
+        "external_ref__sliding_window_deque": 1,
+        "external_ref_starmap": 1,
+        "external_ref_convolve": 1,
+        "external_ref__flatten_tensor": 1,
+        "external_ref_batched": 1,
+        "external_ref__primes_below_211": 1,
+        "external_ref__sumprod": 2,
+        "external_ref_factor": 1,
+        "external_ref_shuffle": 1
+      }
+    },
+    "boltons": {
+      "accepted_pure": 9,
+      "skipped_reasons": {
+        "arg_count": 73,
+        "inner_import": 3,
+        "forbidden_json": 1,
+        "external_ref_get_profile": 1,
+        "private_or_test": 27,
+        "external_ref_whoops_math": 1,
+        "external_ref_OSError": 2,
+        "varargs_or_kwonly": 6,
+        "forbidden_sys": 1,
+        "external_ref_construct_format_field_str": 1,
+        "external_ref__pos_farg_re": 1,
+        "external_ref_Formatter": 2,
+        "external_ref_dir": 2,
+        "external_ref_FunctionType": 1,
+        "method": 2,
+        "global_or_nonlocal": 1,
+        "length_bounds": 7,
+        "external_ref_is_iterable": 3,
+        "external_ref_lstrip_iter": 1,
+        "generator_object_not_consumed": 4,
+        "external_ref_rstrip_iter": 2,
+        "external_ref_strip_iter": 1,
+        "external_ref__UNSET": 3,
+        "external_ref_unique_iter": 1,
+        "external_ref_flatten_iter": 1,
+        "external_ref__ceil": 1,
+        "external_ref__floor": 1,
+        "external_ref_normpath": 1,
+        "external_ref_expanduser": 1,
+        "external_ref__camel2under_re": 1,
+        "external_ref__punct_re": 1,
+        "external_ref_cardinalize": 1,
+        "external_ref__ORDINAL_MAP": 1,
+        "external_ref_pluralize": 1,
+        "external_ref__match_case": 2,
+        "external_ref_HASHTAG_RE": 1,
+        "external_ref_ANSI_SEQUENCES": 1,
+        "external_ref_UnicodeEncodeError": 2,
+        "external_ref__SIZE_RANGES": 1,
+        "external_ref_HTMLTextExtractor": 1,
+        "external_ref_decompress": 1,
+        "external_ref_StringIO": 1,
+        "external_ref_uuid": 1,
+        "external_ref__find_sh_unsafe": 1,
+        "external_ref_repr": 1,
+        "external_ref_to_text": 1,
+        "external_ref_EPOCH_AWARE": 1,
+        "external_ref_timedelta": 1,
+        "forbidden_datetime": 1,
+        "external_ref__issubclass": 1,
+        "external_ref_UnicodeDecodeError": 1,
+        "external_ref_normalize": 4,
+        "external_ref__HEX_CHAR_MAP": 1,
+        "external_ref_URL_MAP": 1,
+        "external_ref_BASE_ISSUES_URL": 1
+      }
+    },
+    "stdlib_lib": {
+      "accepted_pure": 1,
+      "skipped_reasons": {
+        "arg_count": 19,
+        "external_ref__siftdown": 1,
+        "external_ref__siftup": 4,
+        "external_ref__siftup_max": 4,
+        "external_ref__siftdown_max": 1,
+        "private_or_test": 25,
+        "external_ref__sum": 1,
+        "external_ref_fsum": 1,
+        "global_or_nonlocal": 1,
+        "length_bounds": 2,
+        "external_ref_StatisticsError": 4,
+        "external_ref__ss": 4,
+        "unsupported_decorator": 9,
+        "varargs_or_kwonly": 1,
+        "external_ref_fnmatchcase": 1,
+        "external_ref__compile_pattern": 3,
+        "external_ref__translate": 1
+      }
+    }
+  },
+  "adversarial_seeds": 30,
+  "total_candidates": 534,
+  "ast_duplicates_removed": 2,
+  "deduped_total": 532,
+  "probed_total": 532,
+  "stable_kept": 395,
+  "unstable_or_failed_excluded": 137,
+  "split_counts": {
+    "train": 192,
+    "test": 187,
+    "val": 10,
+    "cal": 6
+  },
+  "time_class_dist": {
+    "O(n**2)": 47,
+    "O(n**3)": 3,
+    "O(n)": 149,
+    "O(log n)": 17,
+    "O(n!)": 1,
+    "O(2**n)": 3,
+    "O(n log n)": 14,
+    "O(1)": 151,
+    "O(n*m)": 10
+  },
+  "space_class_dist": {
+    "O(1)": 243,
+    "O(n**2)": 33,
+    "O(n)": 92,
+    "O(n log n)": 12,
+    "O(n*m)": 11,
+    "O(n**2 log n)": 2,
+    "O(n**3)": 2
+  },
+  "elapsed_s": 2.61,
+  "unstable_examples": [
+    {
+      "id": "adv_mem_grid",
+      "repo": "adversarial_seeds",
+      "repeat_classes": {
+        "time": [
+          "O(n**2)",
+          "O(n**2)",
+          "O(n**2)"
+        ],
+        "space": [
+          "O(n**2)",
+          "O(n**3)",
+          "O(n**3)"
+        ]
+      },
+      "errors": []
+    },
+    {
+      "id": "adv_memo_grid",
+      "repo": "adversarial_seeds",
+      "repeat_classes": {
+        "time": [
+          "O(n*m)",
+          "O(n*m)",
+          "O(n*m)"
+        ],
+        "space": [
+          "O(n*m)",
+          "O(log n)",
+          "O(log n)"
+        ]
+      },
+      "errors": []
+    },
+    {
+      "id": "algorithms__garage__garage",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:IndexError: list index out of range",
+        "r0:reverse_sorted:IndexError: list index out of range"
+      ]
+    },
+    {
+      "id": "algorithms__trimmean__trimmean",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:ZeroDivisionError: division by zero",
+        "r0:reverse_sorted:ZeroDivisionError: division by zero"
+      ]
+    },
+    {
+      "id": "algorithms__two_sum__two_sum",
+      "repo": "algorithms",
+      "repeat_classes": {
+        "time": [
+          "O(n)",
+          "O(n)",
+          "O(n)"
+        ],
+        "space": [
+          "O(1)",
+          "O(n)",
+          "O(n)"
+        ]
+      },
+      "errors": []
+    },
+    {
+      "id": "algorithms__letter_combination__letter_combinations",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:KeyError: 'a'",
+        "r0:reverse_sorted:KeyError: 'z'"
+      ]
+    },
+    {
+      "id": "algorithms__palindrome_partitioning__palindromic_substrings",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "subprocess_timeout"
+      ]
+    },
+    {
+      "id": "algorithms__permute__permute",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "subprocess_timeout"
+      ]
+    },
+    {
+      "id": "algorithms__permute_unique__permute_unique",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "subprocess_timeout"
+      ]
+    },
+    {
+      "id": "algorithms__subsets__subsets_v2",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "subprocess_timeout"
+      ]
+    },
+    {
+      "id": "algorithms__gray_code__gray_code",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "subprocess_timeout"
+      ]
+    },
+    {
+      "id": "algorithms__subsets__subsets",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "subprocess_timeout"
+      ]
+    },
+    {
+      "id": "algorithms__lzw_compression__lzw_decode",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:ValueError: dictionary update sequence element #0 has length 1; 2 is required",
+        "r0:reverse_sorted:ValueError: dictionary update sequence element #0 has length 1; 2 is required"
+      ]
+    },
+    {
+      "id": "algorithms__rle_compression__decode_rle",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:ValueError: invalid literal for int() with base 10: ''",
+        "r0:reverse_sorted:ValueError: invalid literal for int() with base 10: ''"
+      ]
+    },
+    {
+      "id": "algorithms__bitmask__tsp",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "subprocess_timeout"
+      ]
+    },
+    {
+      "id": "algorithms__count_paths_dp__count_paths_recursive",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "subprocess_timeout"
+      ]
+    },
+    {
+      "id": "algorithms__count_paths_dp__count_paths_memo",
+      "repo": "algorithms",
+      "repeat_classes": {
+        "time": [
+          "O(n**2)",
+          "O(n**2)",
+          "O(n**2)"
+        ],
+        "space": [
+          "O(1)",
+          "O(n**2 log n)",
+          "O(1)"
+        ]
+      },
+      "errors": []
+    },
+    {
+      "id": "algorithms__fib__fib_recursive",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:too_few_pts",
+        "r0:reverse_sorted:too_few_pts"
+      ]
+    },
+    {
+      "id": "algorithms__hosoya_triangle__hosoya",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "subprocess_timeout"
+      ]
+    },
+    {
+      "id": "algorithms__longest_increasing__longest_increasing_subsequence",
+      "repo": "algorithms",
+      "repeat_classes": {
+        "time": [
+          "O(n**2)",
+          "O(n**2)",
+          "O(n**2)"
+        ],
+        "space": [
+          "O(n)",
+          "O(n)",
+          "O(1)"
+        ]
+      },
+      "errors": []
+    },
+    {
+      "id": "algorithms__num_decodings__num_decodings",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:ValueError: invalid literal for int() with base 10: 'ab'",
+        "r0:reverse_sorted:ValueError: invalid literal for int() with base 10: 'zy'"
+      ]
+    },
+    {
+      "id": "algorithms__num_decodings__num_decodings2",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:ValueError: invalid literal for int() with base 10: 'ab'",
+        "r0:reverse_sorted:ValueError: invalid literal for int() with base 10: 'zy'"
+      ]
+    },
+    {
+      "id": "algorithms__all_pairs_shortest_path__all_pairs_shortest_path",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:too_few_pts",
+        "r0:reverse_sorted:too_few_pts"
+      ]
+    },
+    {
+      "id": "algorithms__find_all_cliques__find_all_cliques",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:AttributeError: 'str' object has no attribute 'keys'",
+        "r0:reverse_sorted:AttributeError: 'str' object has no attribute 'keys'"
+      ]
+    },
+    {
+      "id": "algorithms__gale_shapley__gale_shapley",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:TypeError: 'int' object is not subscriptable",
+        "r0:reverse_sorted:TypeError: 'int' object is not subscriptable"
+      ]
+    },
+    {
+      "id": "algorithms__base_conversion__base_to_int",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:KeyError: 'x'",
+        "r0:reverse_sorted:KeyError: 'c'"
+      ]
+    },
+    {
+      "id": "algorithms__chebyshev_distance__chebyshev_distance",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:TypeError: object of type 'float' has no len()",
+        "r0:reverse_sorted:TypeError: object of type 'float' has no len()"
+      ]
+    },
+    {
+      "id": "algorithms__decimal_to_binary_ip__decimal_to_binary_util",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:ValueError: invalid literal for int() with base 10: 'abcdefghijklmnopqrstuvwx'",
+        "r0:reverse_sorted:ValueError: invalid literal for int() with base 10: 'zyxwvutsrqponmlkjihgfedc'"
+      ]
+    },
+    {
+      "id": "algorithms__linear_regression__linear_regression",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:ValueError: x and y must have at least 2 equal-length elements",
+        "r0:reverse_sorted:ValueError: x and y must have at least 2 equal-length elements"
+      ]
+    },
+    {
+      "id": "algorithms__manhattan_distance__manhattan_distance",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:TypeError: 'float' object is not iterable",
+        "r0:reverse_sorted:TypeError: 'float' object is not iterable"
+      ]
+    },
+    {
+      "id": "algorithms__cholesky_matrix_decomposition__cholesky_decomposition",
+      "repo": "algorithms",
+      "repeat_classes": {
+        "time": [
+          "O(n log n)",
+          "O(n)",
+          "O(n)"
+        ],
+        "space": [
+          "O(n**2)",
+          "O(n**2)",
+          "O(n**2)"
+        ]
+      },
+      "errors": [
+        "r0:reverse_sorted:too_few_pts",
+        "r1:reverse_sorted:too_few_pts"
+      ]
+    },
+    {
+      "id": "algorithms__crout_matrix_decomposition__crout_matrix_decomposition",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:too_few_pts",
+        "r0:reverse_sorted:ValueError: cannot convert float NaN to integer"
+      ]
+    },
+    {
+      "id": "algorithms__matrix_exponentiation__multiply",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:IndexError: list index out of range",
+        "r0:reverse_sorted:IndexError: list index out of range"
+      ]
+    },
+    {
+      "id": "algorithms__multiply__multiply",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:Exception: Multiplicand matrix not compatible with Multiplier matrix.",
+        "r0:reverse_sorted:Exception: Multiplicand matrix not compatible with Multiplier matrix."
+      ]
+    },
+    {
+      "id": "algorithms__sparse_dot_vector__dot_product",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:TypeError: cannot unpack non-iterable int object",
+        "r0:reverse_sorted:TypeError: cannot unpack non-iterable int object"
+      ]
+    },
+    {
+      "id": "algorithms__sparse_mul__sparse_multiply",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:Exception: A's column number must be equal to B's row number.",
+        "r0:reverse_sorted:Exception: A's column number must be equal to B's row number."
+      ]
+    },
+    {
+      "id": "algorithms__sudoku_validator__valid_solution_hashtable",
+      "repo": "algorithms",
+      "repeat_classes": {
+        "time": [
+          "O(n**2)",
+          "O(1)",
+          "O(n**2)"
+        ],
+        "space": [
+          "O(1)",
+          "O(1)",
+          "O(1)"
+        ]
+      },
+      "errors": [
+        "r1:reverse_sorted:too_few_pts",
+        "r2:reverse_sorted:too_few_pts"
+      ]
+    },
+    {
+      "id": "algorithms__binary_search__binary_search",
+      "repo": "algorithms",
+      "repeat_classes": {
+        "time": [
+          "O(n)",
+          "O(n)",
+          "O(log n)"
+        ],
+        "space": [
+          "O(1)",
+          "O(1)",
+          "O(1)"
+        ]
+      },
+      "errors": []
+    },
+    {
+      "id": "algorithms__jump_search__jump_search",
+      "repo": "algorithms",
+      "repeat_classes": {
+        "time": [
+          "O(n)",
+          "O(1)",
+          "O(1)"
+        ],
+        "space": [
+          "O(1)",
+          "O(1)",
+          "O(1)"
+        ]
+      },
+      "errors": []
+    },
+    {
+      "id": "algorithms__last_occurrence__last_occurrence",
+      "repo": "algorithms",
+      "repeat_classes": {
+        "time": [
+          "O(log n)",
+          "O(log n)",
+          "O(n)"
+        ],
+        "space": [
+          "O(1)",
+          "O(1)",
+          "O(1)"
+        ]
+      },
+      "errors": []
+    },
+    {
+      "id": "algorithms__next_greatest_letter__next_greatest_letter",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:TypeError: '<' not supported between instances of 'str' and 'int'",
+        "r0:reverse_sorted:TypeError: '<' not supported between instances of 'str' and 'int'"
+      ]
+    },
+    {
+      "id": "algorithms__next_greatest_letter__next_greatest_letter_v1",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:TypeError: '>' not supported between instances of 'int' and 'str'",
+        "r0:reverse_sorted:TypeError: '>' not supported between instances of 'int' and 'str'"
+      ]
+    },
+    {
+      "id": "algorithms__next_greatest_letter__next_greatest_letter_v2",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:TypeError: '>' not supported between instances of 'int' and 'str'",
+        "r0:reverse_sorted:TypeError: '>' not supported between instances of 'int' and 'str'"
+      ]
+    },
+    {
+      "id": "algorithms__search_insert__search_insert",
+      "repo": "algorithms",
+      "repeat_classes": {
+        "time": [
+          "O(n)",
+          "O(log n)",
+          "O(n)"
+        ],
+        "space": [
+          "O(1)",
+          "O(1)",
+          "O(1)"
+        ]
+      },
+      "errors": []
+    },
+    {
+      "id": "algorithms__two_sum__two_sum",
+      "repo": "algorithms",
+      "repeat_classes": {
+        "time": [
+          "O(n log n)",
+          "O(n**2)",
+          "O(n log n)"
+        ],
+        "space": [
+          "O(1)",
+          "O(1)",
+          "O(1)"
+        ]
+      },
+      "errors": []
+    },
+    {
+      "id": "algorithms__bead_sort__bead_sort",
+      "repo": "algorithms",
+      "repeat_classes": {
+        "time": [
+          "O(n**2)",
+          "O(n**2)",
+          "O(n**2)"
+        ],
+        "space": [
+          "O(n)",
+          "O(n)",
+          "O(n**2)"
+        ]
+      },
+      "errors": [
+        "r0:random:ValueError: Bead sort only works with non-negative integers.",
+        "r0:adversarial:too_few_pts"
+      ]
+    },
+    {
+      "id": "algorithms__cocktail_shaker_sort__cocktail_shaker_sort",
+      "repo": "algorithms",
+      "repeat_classes": {
+        "time": [
+          "O(n**2)",
+          "O(n**2 log n)",
+          "O(n**2)"
+        ],
+        "space": [
+          "O(1)",
+          "O(1)",
+          "O(1)"
+        ]
+      },
+      "errors": []
+    },
+    {
+      "id": "algorithms__gnome_sort__gnome_sort",
+      "repo": "algorithms",
+      "repeat_classes": {
+        "time": [
+          "O(n**2)",
+          "O(n**2 log n)",
+          "O(n**2)"
+        ],
+        "space": [
+          "O(1)",
+          "O(1)",
+          "O(1)"
+        ]
+      },
+      "errors": []
+    },
+    {
+      "id": "algorithms__wiggle_sort__wiggle_sort",
+      "repo": "algorithms",
+      "repeat_classes": {
+        "time": [
+          "O(n)",
+          "O(n log n)",
+          "O(n)"
+        ],
+        "space": [
+          "O(1)",
+          "O(1)",
+          "O(1)"
+        ]
+      },
+      "errors": []
+    },
+    {
+      "id": "algorithms__check_pangram__check_pangram",
+      "repo": "algorithms",
+      "repeat_classes": {
+        "time": [
+          "O(1)",
+          "O(log n)",
+          "O(1)"
+        ],
+        "space": [
+          "O(n)",
+          "O(n)",
+          "O(n)"
+        ]
+      },
+      "errors": []
+    },
+    {
+      "id": "algorithms__encode_decode__decode",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:ValueError: invalid literal for int() with base 10: 'abcdefghijklmnopqrstuvw'",
+        "r0:reverse_sorted:ValueError: invalid literal for int() with base 10: 'zyxwvutsrqponmlkjihgfed'"
+      ]
+    },
+    {
+      "id": "algorithms__group_anagrams__group_anagrams",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:TypeError: 'int' object is not iterable",
+        "r0:reverse_sorted:TypeError: 'int' object is not iterable"
+      ]
+    },
+    {
+      "id": "algorithms__judge_circle__judge_circle",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:KeyError: 'a'",
+        "r0:reverse_sorted:KeyError: 'z'"
+      ]
+    },
+    {
+      "id": "algorithms__longest_common_prefix__longest_common_prefix_v2",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:TypeError: object of type 'int' has no len()",
+        "r0:reverse_sorted:TypeError: object of type 'int' has no len()"
+      ]
+    },
+    {
+      "id": "algorithms__reverse_vowel__reverse_vowel",
+      "repo": "algorithms",
+      "repeat_classes": {
+        "time": [
+          "O(n log n)",
+          "O(n log n)",
+          "O(n)"
+        ],
+        "space": [
+          "O(n)",
+          "O(n)",
+          "O(n)"
+        ]
+      },
+      "errors": []
+    },
+    {
+      "id": "algorithms__roman_to_int__roman_to_int",
+      "repo": "algorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:KeyError: 'a'",
+        "r0:reverse_sorted:KeyError: 'z'"
+      ]
+    },
+    {
+      "id": "thealgorithms__knight_tour__get_valid_pos",
+      "repo": "thealgorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:TypeError: cannot unpack non-iterable int object",
+        "r0:reverse_sorted:TypeError: cannot unpack non-iterable int object"
+      ]
+    },
+    {
+      "id": "thealgorithms__fast_walsh_hadamard_transform__fwht_or",
+      "repo": "thealgorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:ValueError: Length of sequence must be a positive power of 2.",
+        "r0:reverse_sorted:ValueError: Length of sequence must be a positive power of 2."
+      ]
+    },
+    {
+      "id": "thealgorithms__fast_walsh_hadamard_transform__fwht_and",
+      "repo": "thealgorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:ValueError: Length of sequence must be a positive power of 2.",
+        "r0:reverse_sorted:ValueError: Length of sequence must be a positive power of 2."
+      ]
+    },
+    {
+      "id": "thealgorithms__gray_code_sequence__gray_code_sequence_string",
+      "repo": "thealgorithms",
+      "repeat_classes": null,
+      "errors": [
+        "subprocess_timeout"
+      ]
+    },
+    {
+      "id": "thealgorithms__and_gate__and_gate",
+      "repo": "thealgorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:ValueError: Both inputs must be 0 or 1",
+        "r0:reverse_sorted:ValueError: Both inputs must be 0 or 1"
+      ]
+    },
+    {
+      "id": "thealgorithms__and_gate__n_input_and_gate",
+      "repo": "thealgorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:ValueError: All inputs in the list must be 0 or 1",
+        "r0:reverse_sorted:ValueError: All inputs in the list must be 0 or 1"
+      ]
+    },
+    {
+      "id": "thealgorithms__conways_game_of_life__new_generation",
+      "repo": "thealgorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:too_few_pts",
+        "r0:reverse_sorted:too_few_pts"
+      ]
+    },
+    {
+      "id": "thealgorithms__base16__base16_decode",
+      "repo": "thealgorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:ValueError: Base16 encoded data is invalid:\nData is not uppercase hex or it contains invalid characters.",
+        "r0:reverse_sorted:ValueError: Base16 encoded data is invalid:\nData is not uppercase hex or it contains invalid characters."
+      ]
+    },
+    {
+      "id": "thealgorithms__beaufort_cipher__generate_key",
+      "repo": "thealgorithms",
+      "repeat_classes": null,
+      "errors": [
+        "subprocess_timeout"
+      ]
+    },
+    {
+      "id": "thealgorithms__permutation_cipher__decrypt",
+      "repo": "thealgorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:IndexError: string index out of range",
+        "r0:reverse_sorted:IndexError: string index out of range"
+      ]
+    },
+    {
+      "id": "thealgorithms__porta_cipher__get_position",
+      "repo": "thealgorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:ValueError: substring not found",
+        "r0:reverse_sorted:ValueError: substring not found"
+      ]
+    },
+    {
+      "id": "thealgorithms__simple_keyword_cypher__encipher",
+      "repo": "thealgorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:AttributeError: 'str' object has no attribute 'get'",
+        "r0:reverse_sorted:AttributeError: 'str' object has no attribute 'get'"
+      ]
+    },
+    {
+      "id": "thealgorithms__simple_keyword_cypher__decipher",
+      "repo": "thealgorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:AttributeError: 'str' object has no attribute 'items'",
+        "r0:reverse_sorted:AttributeError: 'str' object has no attribute 'items'"
+      ]
+    },
+    {
+      "id": "thealgorithms__binary_to_decimal__bin_to_decimal",
+      "repo": "thealgorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:ValueError: Non-binary value was passed to the function",
+        "r0:reverse_sorted:ValueError: Non-binary value was passed to the function"
+      ]
+    },
+    {
+      "id": "thealgorithms__binary_to_octal__bin_to_octal",
+      "repo": "thealgorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:ValueError: Non-binary value was passed to the function",
+        "r0:reverse_sorted:ValueError: Non-binary value was passed to the function"
+      ]
+    },
+    {
+      "id": "thealgorithms__endianness__bytes_to_int_little",
+      "repo": "thealgorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:ValueError: data must be between 1 and 8 bytes",
+        "r0:reverse_sorted:ValueError: data must be between 1 and 8 bytes"
+      ]
+    },
+    {
+      "id": "thealgorithms__endianness__bytes_to_int_big",
+      "repo": "thealgorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:ValueError: data must be between 1 and 8 bytes",
+        "r0:reverse_sorted:ValueError: data must be between 1 and 8 bytes"
+      ]
+    },
+    {
+      "id": "thealgorithms__endianness__int_to_bytes_little",
+      "repo": "thealgorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:ValueError: num_bytes must be between 1 and 8",
+        "r0:reverse_sorted:ValueError: num_bytes must be between 1 and 8"
+      ]
+    },
+    {
+      "id": "thealgorithms__endianness__int_to_bytes_big",
+      "repo": "thealgorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:ValueError: num_bytes must be between 1 and 8",
+        "r0:reverse_sorted:ValueError: num_bytes must be between 1 and 8"
+      ]
+    },
+    {
+      "id": "thealgorithms__ipv4_conversion__ipv4_to_decimal",
+      "repo": "thealgorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:ValueError: invalid literal for int() with base 10: 'abcdefghijklmnopqrstuvwx'",
+        "r0:reverse_sorted:ValueError: invalid literal for int() with base 10: 'zyxwvutsrqponmlkjihgfedc'"
+      ]
+    },
+    {
+      "id": "thealgorithms__ipv4_conversion__alt_ipv4_to_decimal",
+      "repo": "thealgorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:ValueError: invalid literal for int() with base 10: 'abcdefghijklmnopqrstuvwx'",
+        "r0:reverse_sorted:ValueError: invalid literal for int() with base 10: 'zyxwvutsrqponmlkjihgfedc'"
+      ]
+    },
+    {
+      "id": "thealgorithms__octal_to_binary__octal_to_binary",
+      "repo": "thealgorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:ValueError: Non-octal value was passed to the function",
+        "r0:reverse_sorted:ValueError: Non-octal value was passed to the function"
+      ]
+    },
+    {
+      "id": "thealgorithms__octal_to_hexadecimal__octal_to_hex",
+      "repo": "thealgorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:ValueError: Not a Valid Octal Number",
+        "r0:reverse_sorted:ValueError: Not a Valid Octal Number"
+      ]
+    },
+    {
+      "id": "thealgorithms__roman_numerals__roman_to_int",
+      "repo": "thealgorithms",
+      "repeat_classes": null,
+      "errors": [
+        "r0:sorted:KeyError: 'a'",
+        "r0:reverse_sorted:KeyError: 'z'"
+      ]
+    }
+  ]
+}

@@ -1,161 +1,167 @@
-# CliffNet AI v2 + CliffLM v1
+<div align="center">
 
-**Two from-scratch pure-NumPy neural models running together offline in `< 1 ms` in Python and directly in any browser:**
+# CliffNet AI
 
-1. **`CliffNet v2.0`** (`7,907` params) — Multi-Task AST Self-Attention Neural Network predicting continuous empirical runtime scaling exponents (α), peak memory growth (β), exact SLA timeout cliffs (N\*), temperature-scaled confidence & predictive entropy, OOD trust tier, and line-level hotspot attribution.
-2. **`CliffLM v1.0`** (`39,933` params) — Specialized 4-head causal decoder-only Transformer micro-LLM trained from scratch in pure NumPy generating autoregressive `<think>...</think> <answer>...</answer>` chain-of-thought reasoning traces over CliffNet's structural diagnosis.
+**Fully offline Python asymptotic scaling, budget-knee & line-level blame predictor — backed by a Python 3.12+ `sys.monitoring` + `tracemalloc` oracle, strict grammar-constrained JSON output, and pure-NumPy neural models.**
 
-> **Live Interactive Studio (zero backend, zero API key):** https://tarang18.github.io/cliffnet-ai/
->
-> **Honest Scope:** `CliffLM` is a compact domain-specific causal Transformer micro-LLM (`39,933` params; `47,840` combined with `CliffNet`) trained exclusively on structured scaling-law reasoning traces — **not** a general-purpose cloud chatbot. Zero PyTorch, zero GPU, zero external LLM APIs.
+[![License: MIT](https://img.shields.io/badge/License-MIT-a3e635.svg)](LICENSE)
+[![CI](https://github.com/tarang18/cliffnet-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/tarang18/cliffnet-ai/actions/workflows/ci.yml)
+[![Pages](https://github.com/tarang18/cliffnet-ai/actions/workflows/pages.yml/badge.svg)](https://tarang18.github.io/cliffnet-ai/)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B%20%7C%203.12%2B%20oracle-22d3ee.svg)](pyproject.toml)
+[![CPU Only](https://img.shields.io/badge/Inference-CPU--Only%20Offline-34d399.svg)](docs/LIMITS.md)
+
+**[Live Browser Studio →](https://tarang18.github.io/cliffnet-ai/)** · **[Full Results Table](results/RESULTS.md)** · **[Design Decisions](docs/DECISIONS.md)** · **[Known Limits](docs/LIMITS.md)** · **[Model Card](MODEL_CARD.md)**
+
+</div>
 
 ---
 
-## What's New in v2.0
+## Why CliffNet AI?
 
-Inspired by real gaps across open-source complexity & profiling tools (empirical curve fitting, per-line CPU/memory profiling, Halstead/Cyclomatic/Cognitive metrics, CI PR gates, and calibrated complexity classification — all implemented from scratch here):
+Most complexity tools emit coarse Big-O guesses (`"O(n)"` vs `"O(n^2)"`) with no empirical grounding, no memory growth estimate, no input-size budget cliff, and no line-level blame. **CliffNet AI** combines two offline, zero-API-key systems in one clean MIT-licensed repository:
 
-- **`CliffLM v1.0` Causal Transformer Micro-LLM** (`cliffnet/lm.py`, `cliffnet/train_lm.py`) — pure-NumPy 1-layer 4-head masked self-attention decoder with analytical backprop (`grad check 1.09e-07`), exported directly to `docs/lm_weights.json` for streaming token generation in JS.
-- **Confidence Calibration & Trust Tier** — temperature scaling (`T = 0.5`, `ECE: 0.0011 → 0.0`), predictive Shannon entropy, and pooled-embedding centroid OOD distance (`ood_dist_p95 = 6.4185`) classifying outputs as `HIGH`, `MODERATE`, or `LOW` trust.
-- **Static Complexity Suite** (`cliffnet/metrics.py`) — McCabe Cyclomatic Complexity (`A–F`), Cognitive Complexity, Halstead (`volume`, `difficulty`, `effort`), and Maintainability Index (`0–100`, `A–C`).
-- **Auto-Optimizer with Unified Diff & Speedup Proof** (`cliffnet/optimizer.py`) — safe rewrites for `x in list` → `set`, `list.pop(0)` → `deque.popleft()`, string `+=` loops → list + `''.join()`, `.index()` lookups, and unmemoized branching recursion → `@lru_cache`, with live before→after CliffNet re-analysis (`~1,105.5× faster at N=10K` on the `dedup` trap in Python AST mode).
-- **CI Repo Gate CLI** (`cliffnet/cli.py`) — `--scan <dir>`, `--fail-above <Big-O>`, `--diff-fix`, `--calibrate-snippet`, and UTF-8 BOM safe parsing.
-- **Multi-Language Live Studio** (`docs/`) — interactive 3-tab web app (`Analyze & Reason`, `CI Gate & CLI`, `Benchmarks & Model Card`) supporting `Python (AST)`, `JavaScript`, `Java`, and `C++`, streaming `<think>`/`<answer>` reasoning, `Apply Fix` live refactoring, custom CPU `(α, log10(c))` calibration override, and live JSON benchmark loading.
+1. **`src/` (`v4.0.0`) — Empirical Oracle & Offline Scaling Predictor (`oracle-v2.0.0`)**
+   - **Label oracle:** Python ≥3.12 `sys.monitoring` (`LINE | JUMP` — catches PEP 709 inlined single-line comprehensions) + `tracemalloc` snapshot diffs keyed by **`(file, lineno, func, code_obj)`** — zero wall-clock-only labels.
+   - **6-strategy ensemble + stability gate:** `sorted`, `reverse_sorted`, `random`, `all_equal`, `duplicated`, `adversarial` + joint arg expansion; per-line Lawson–Hanson NNLS fit **first** → aggregate to function; `K = 3` repeats marking disagreeing functions `stable: false`.
+   - **Unified `ModelAdapter`:** `GBDTAdapter` (pinned pure-NumPy fallback), `EncoderAdapter` (pure-NumPy AST self-attention multi-task encoder), `QwenGGUFAdapter` (`Qwen2.5-Coder-1.5B-Instruct` 4-bit GGUF + GBNF grammar + SHA-256 pin), plus `always-O(n)`, `static_rules`, and `probe_only` baselines.
+   - **Exact JSON contract:** Draft 2020-12 schema + GBNF grammar + abstention (`abstain: true|false`) + one-shot startup host calibration kernel converting `coef_ops → seconds` without ever running the target function at inference.
+
+2. **`cliffnet/` (`v2.0.0`) + `CliffLM v1.0` — Live Browser Studio & Auto-Optimizer CLI**
+   - Runs **two pure-NumPy neural models** directly in any browser with zero backend: `CliffNet v2.0` (`7,907` params) + `CliffLM v1.0` (`39,933` params, 4-head causal decoder-only Transformer streaming `<think>...</think> <answer>...</answer>` traces).
+   - Includes McCabe/Cognitive/Halstead/MI static metrics, safe auto-optimizer rewrites with unified diffs, and CI `--scan <dir> --fail-above <Big-O>` PR gating.
 
 ---
 
 ## Architecture
 
-```
-Source Code (Python AST / JS / Java / C++ cues)
-    │
-    ▼
-Node Feature Extractor  (cliffnet/parser.py, L × 36 features)
-  • Control flow, loop coupling, path-aware recursion (IfExp-safe)
-  • Container alias tracking (list vs set/dict/str), hidden O(n) stdlib traps
-    │
-    ▼
-CliffNet v2.0 (7,907 params, Pure NumPy, d_model = 28)
-  • Linear + GELU + LayerNorm -> Scaled Dot-Product Self-Attention -> FFN
-  • Supervised Attention Pooling -> Line-Level Hotspot Heatmap
-  • Heads: Runtime α, Latency log10(c), Memory β, Temp-Scaled 7-Class Big-O
-  • Post-hoc: Split-Conformal 90% bands, Temp Scaling (ECE), OOD Centroid Trust
-    │
-    ▼  (structured diagnostic tokens: CLS_*, ALP_*, MEM_*, TRAP_*, RISK_*, CONF_*)
-CliffLM v1.0 (39,933 params, 4-Head Causal Transformer, vocab = 189, d_model = 48)
-  • Masked causal self-attention decoder with autoregressive token generation
-  • Streams <think> ... </think> <answer> ... </answer> offline in Python & JS
+```text
+  Public Python Repos (4 repos + stdlib + 30 adversarial seeds)
+                            │
+                            ▼
+        AST Purity Filter + Normalized AST-Hash Dedup
+                            │
+                            ▼
+    ┌───────────────────────────────────────────────────┐
+    │  Label Oracle (src/oracle/, Python >= 3.12)       │
+    │  • 6 strategies + joint arg expansion             │
+    │  • Isolated subprocess (time/RAM caps + abort)    │
+    │  • sys.monitoring (LINE|JUMP) + tracemalloc diff  │
+    │  • Per-line NNLS fit -> aggregate -> K=3 gate     │
+    └───────────────────────┬───────────────────────────┘
+                            ▼
+    Strict Repo-Level Split (train / val / cal / test)
+    + Leak-free early-3-point probe & no-probe variants
+                            │
+                            ▼
+    ModelAdapter (GBDT | Small Encoder | Qwen GGUF | Rules)
+    + Startup Host Calibration Kernel (coef_ops -> seconds)
+    + Grammar-Constrained JSON Validator + Abstention
 ```
 
 ---
 
-## Real Measured Benchmarks
+## Verified Benchmark Results
 
-All numbers below are loaded directly from [`benchmarks/report.json`](benchmarks/report.json) / [`docs/report_v2.json`](docs/report_v2.json) and [`benchmarks/lm_report.json`](benchmarks/lm_report.json).
+### 1. Held-Out Repo Split (`src/` v4.0.0 · `n = 187` unseen functions in `algorithms` + `stdlib_lib`)
 
-### 1. CliffNet v2.0 (`7,907` params · CPU train `17.43s` · Grad check `4.53e-08`)
+From [`results/RESULTS.md`](results/RESULTS.md) — Python `3.14.5`, seed `42`, host calibration `8,062,728 ops/s`, budget `<= 2,000 ms` p95 / `<= 2,048 MB` RSS, **`100%` schema-validated JSON**:
 
-Calibration (`cal`, `n = 31`): `alpha_q90 = 0.0969`, `beta_q90 = 0.0804`, `logc_q90 = 0.1116`, `temperature = 0.5`, `ECE = 0.0011 → 0.0`, `ood_dist_p95 = 6.4185`.
+- **Phase 1 Hand-Adjudicated Acceptance (`n = 10`):** Time **`100%`**, Space **`90%`**, Self-Consistency **`100%`**, Exact 2-Run Repeatability **`100%`** ([details](results/phase1_hand_adjudicated.json)).
+- **Corpus Mining:** `534` pure functions mined → `532` AST-deduped → **`395` stable (`74.2%`)**, `137` unstable/failed explicitly logged ([mining_report.json](data/v4/mining_report.json)).
 
-#### In-Distribution Held-Out Test (`n = 62`)
+| Model | Status | Time F1 | Space F1 | All@1 | Coef Err (T/S) | Knee Bucket | Blame T1/T3 (Strict) | Blame T1/T3 (LoopNest) | Dom F1 (S/N) | ECE | Abstain | Params | Artifact | p50/p95 ms | RSS MB |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `always_O(n)` | measured | 0.086 | 0.053 | 0.150 | 0.22/0.77 | 0.316 | 0.000/0.000 | 0.000/0.000 | 0.000/0.000 | 0.050 | 0.00 | 0 | 0.0 KB | 0.98/2.21 | 52.1 |
+| `static_rules` | measured | 0.284 | 0.317 | 0.380 | 0.30/0.56 | 0.503 | 0.316/0.604 | 0.781/0.888 | 0.222/0.727 | 0.300 | 0.00 | 0 | 1.0 KB | 1.07/2.25 | 52.1 |
+| `probe_only` | measured | **0.627** | 0.510 | 0.647 | **0.00**/0.50 | **0.845** | 0.882/0.947 | 0.920/0.963 | 0.735/0.833 | 0.333 | 0.00 | 0 | 0.0 KB | 0.09/0.13 | 52.1 |
+| `gbdt_no_probe` | measured | 0.404 | 0.353 | 0.417 | 0.32/0.44 | 0.583 | 0.267/0.642 | 0.316/0.824 | 0.217/0.268 | 0.318 | 0.00 | 5,745 | 125.0 KB | 4.28/5.61 | 52.1 |
+| **`gbdt_ast_probe`** | measured | 0.559 | 0.438 | **0.658** | 0.19/**0.10** | 0.727 | **0.898/0.963** | **0.925/0.968** | **0.751/0.834** | **0.143** | 0.00 | 5,784 | 142.9 KB | 4.38/5.62 | 52.1 |
+| `encoder_no_probe` | measured | 0.272 | 0.253 | 0.396 | 0.33/0.44 | 0.529 | 0.433/0.733 | 0.759/0.877 | 0.333/0.688 | 0.421 | 0.01 | 4,800 | 40.4 KB | 1.20/2.18 | 52.1 |
+| `encoder_ast_probe` | measured | 0.504 | **0.542** | 0.583 | 0.36/0.41 | 0.652 | 0.872/0.957 | 0.925/0.979 | 0.727/0.839 | 0.208 | 0.04 | 5,232 | 43.7 KB | 1.31/2.43 | 52.1 |
+| `zero_shot_llm` | `blocked_no_local_llm_runtime` | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `lora_tuned_llm` | `blocked_no_local_llm_runtime` | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 
-| Model | MAE(α) ↓ | R²(α) ↑ | MAE(β mem) ↓ | Big-O Acc ↑ | Macro-F1 ↑ | Hotspot (±1 ln) ↑ | 90% Cov (α) | Median Infer |
+> **Honest note on LLM rows:** On the reference build host (`7.88 GB` RAM / `~1.26 GB` free, no `torch`/`peft`/`llama-cli`/`ollama`), `Qwen2.5-Coder-1.5B-Instruct` zero-shot and LoRA evaluations are recorded as `blocked_no_local_llm_runtime` rather than fabricated. Runnable GPU/GGUF scripts are shipped in [`scripts/train_qwen_lora.py`](scripts/train_qwen_lora.py) and [`scripts/export_gguf.sh`](scripts/export_gguf.sh).
+
+### 2. Risk–Coverage Curve (`gbdt_ast_probe`)
+
+| Coverage | 1.000 | 0.898 | 0.802 | 0.701 | 0.599 | 0.503 | 0.401 | 0.251 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **CliffNet_Full (Attention)** | **0.0416** | **0.9969** | **0.0366** | **100.0%** | **1.000** | **100.0%** | **91.9%** | **0.291 ms** |
-| Ablation_NoAttention | 0.0771 | 0.9826 | 0.0600 | 100.0% | 1.000 | 64.5% | 91.9% | 0.201 ms |
-| Baseline_Ridge | 0.3519 | 0.7583 | 0.3163 | — | — | — | — | — |
-| Baseline_LoopDepthHeuristic | 0.1602 | 0.9080 | — | 74.2% | 0.810 | — | — | — |
+| **Selective Accuracy** | 0.658 | 0.691 | 0.727 | 0.779 | 0.848 | 0.862 | 0.867 | **0.872** |
+| **Selective Risk** | 0.342 | 0.309 | 0.273 | 0.221 | 0.152 | 0.138 | 0.133 | **0.128** |
 
-#### Out-of-Distribution — Completely Unseen Program Families (`n = 56`)
-
-| Model | MAE(α) ↓ | R²(α) ↑ | MAE(β mem) ↓ | Big-O Acc ↑ | Macro-F1 ↑ | Hotspot (±1 ln) ↑ | 90% Cov (α) | Median Infer |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **CliffNet_Full (Attention)** | **0.1229** | **0.9835** | **0.1387** | **100.0%** | **1.000** | **87.5%** | 41.1%\* | 0.300 ms |
-| Ablation_NoAttention | 0.1490 | 0.9776 | 0.1484 | 100.0% | 1.000 | 73.2% | 69.6% | 0.211 ms |
-| Baseline_Ridge | 0.5058 | 0.7272 | 0.3053 | — | — | — | — | — |
-| Baseline_LoopDepthHeuristic | 0.2660 | 0.8506 | — | 62.5% | 0.595 | — | — | — |
-
-*\*Split-conformal intervals guarantee nominal 90% coverage only on exchangeable (ID) data — under unseen OOD family shift, residuals widen as expected. See [MODEL_CARD.md](MODEL_CARD.md).*
-
-### 2. CliffLM v1.0 (`39,933` params · CPU train `8.68s` · Grad check `1.09e-07`)
-
-| Metric | Value |
-|---|---:|
-| Architecture | 1-layer 4-head causal decoder-only Transformer (`d_model=48`, `max_len=56`) |
-| Vocabulary | `189` tokens (structured diagnostic + `<think>`/`<answer>` reasoning) |
-| Train Loss (epoch 1 → 65) | `3.9802 → 0.0016` |
-| Val Loss (epoch 1 → 65) | `2.5822 → 0.0044` |
-| Val Exact Match | **`100.0%`** |
-| Val Token Accuracy | **`100.0%`** |
+### 3. Live Browser Studio (`cliffnet/` v2.0 + `CliffLM v1.0`)
+- **`CliffNet v2.0` (`7,907` params, grad check `4.53e-08`):** ID `MAE(α)=0.0416`, `R²=0.9969`, `Big-O=100%`, `Hotspot±1=100%`, `ECE 0.0011 → 0.0`; OOD unseen families `MAE(α)=0.1229`, `Big-O=100%`, `Hotspot±1=87.5%`.
+- **`CliffLM v1.0` (`39,933` params, 4 causal heads, grad check `1.09e-07`):** `val_exact_match = 100.0%`, specialized purely on structured `<think>`/`<answer>` scaling-law traces (not a general-purpose cloud chatbot).
 
 ---
 
 ## Quick Start
 
-### 1. Install
+### Install
 ```bash
 git clone https://github.com/tarang18/cliffnet-ai.git
 cd cliffnet-ai
 pip install -r requirements.txt
 ```
 
-### 2. Analyze Any File, Print Auto-Fix Diff, or Run CI Gate
+### 1. Strict JSON Prediction CLI (`src.cli`, offline CPU-only)
 ```bash
-# Single file + CliffLM <think>/<answer> reasoning + auto-optimizer diff
+python -m src.cli path/to/file.py --func my_func --n-arg n --budget 1s
+```
+Example output:
+```json
+{"size_parameter":"source","time":{"class":"O(n**2)","coef_ops":3.798,"r2":0.7},"space":{"class":"O(n)","coef_bytes":26.28,"r2":0.65},"knee":{"resource":"time","budget":"1s","n_crit":1460.0,"n_crit_bucket":"1e3-1e4"},"blame":[{"line":105,"role":"dominant","resource":"time","class":"O(n**2)","share":0.2795,"confidence":0.5232}],"confidence":0.5686,"abstain":false}
+```
+
+### 2. Regenerate Every Number From Scratch (Python 3.12+)
+```bash
+python scripts/reproduce.py --seed 42
+```
+
+### 3. Auto-Optimizer Diff, CI Gate & Live Studio (`cliffnet/`)
+```bash
 python -m cliffnet.cli path/to/script.py --diff-fix
-
-# Scan an entire repository and fail CI above O(n^2)
 python -m cliffnet.cli --scan src/ --fail-above O(n^2)
-
-# Print CPU self-calibration snippet to measure your hardware's (alpha, log10_c)
 python -m cliffnet.cli --calibrate-snippet
-
-# Raw JSON output
-python -m cliffnet.cli path/to/script.py --json
 ```
 
-### 3. Run the REST API Server
+### 4. Run Test Suites
 ```bash
-python -m cliffnet.api
-curl -X POST http://127.0.0.1:5055/predict \
-  -H "Content-Type: application/json" \
-  -d '{"code": "def dedup(a):\n    seen = []\n    for x in a:\n        if x not in seen:\n            seen.append(x)\n    return seen"}'
-```
-
-### 4. Retrain Both Models & Verify Tests
-```bash
-python -m cliffnet.train
-python -m cliffnet.train_lm
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests -v        # v2 + CliffLM (Python 3.11+)
+python -m unittest discover -s tests_src -v    # v4 empirical oracle & predictor (Python 3.12+)
 ```
 
 ---
 
 ## Repository Structure
 
+```text
+config/           # Pinned default.toml (SHA-256 hashes), class_vocab, output_schema, grammar.gbnf, builtin_costs
+src/              # v4.0.0 empirical oracle, dataset miner, unified adapters, evaluator & predict CLI
+  oracle/         # sys.monitoring (LINE|JUMP) + tracemalloc + Lawson-Hanson NNLS + K=3 stability
+  data/           # 4-repo miner, 30 adversarial seeds, AST-hash dedup, repo-level split, features
+  model/          # ModelAdapter + GBDT + AST Encoder + QwenGGUFAdapter + baselines
+  eval/           # Macro-F1, All@1, coef/knee err, blame strict & loop-nest, ECE, risk-coverage, RSS/latency
+data/v4/          # dataset.jsonl, no_probe_dataset.jsonl, splits.json, mining_report.json
+models/           # Frozen SHA-256-pinned GBDT & encoder artifacts (352 KB total)
+results/          # RESULTS.md, results.json, phase1_hand_adjudicated.json
+scripts/          # reproduce.py, train_qwen_lora.py, export_gguf.sh
+cliffnet/         # v2.0.0 AST Self-Attention, CliffLM v1, static metrics, auto-optimizer, CI scanner, API
+docs/             # Live GitHub Pages studio + PLAN.md, DECISIONS.md, LIMITS.md
+tests/            # v2 + CliffLM tests
+tests_src/        # v4 pipeline, schema, dedup, zero-leakage & CLI tests
 ```
-cliffnet/
-  parser.py       # Python AST + dataflow + path-aware recursion extractor (BOM-safe)
-  dataset_gen.py  # Real perf_counter_ns + tracemalloc benchmark generator
-  model.py        # CliffNet v2 pure-NumPy Self-Attention + Temp Scaling + OOD centroid
-  lm.py           # CliffLM v1 pure-NumPy 4-head causal decoder-only Transformer
-  metrics.py      # Cyclomatic, Cognitive, Halstead & Maintainability Index
-  optimizer.py    # Safe auto-rewrites, unified diff & live speedup estimator
-  predict.py      # Timeout-cliff solver, reasoning integration & custom CPU override
-  train.py        # CliffNet training, calibration, ablation & baseline pipeline
-  train_lm.py     # CliffLM training, gradient check & JS weight export
-  cli.py          # Single-file, --scan CI gate, --diff-fix & --calibrate-snippet
-  api.py          # Hardened Flask REST API serving CliffNet + CliffLM
-weights/          # cliffnet_v1.{npz,json} & clifflm_v1.{npz,json}
-benchmarks/       # report.json, lm_report.json, results_table.md & grad_check.json
-docs/             # Zero-dependency live browser studio (GitHub Pages)
-tests/            # Gradient checks, parser, metrics, optimizer, LM & API tests
-MODEL_CARD.md     # Honest scope, limitations & intended use
-RESEARCH.md       # Problem formulation, ablations & OOD discoveries
-```
+
+---
+
+## Contributing & Security
+
+- Please read [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [SECURITY.md](SECURITY.md) before opening a pull request or reporting sandbox issues.
+- See [CHANGELOG.md](CHANGELOG.md) for release notes and [docs/LIMITS.md](docs/LIMITS.md) for an honest breakdown of what the tool cannot measure.
 
 ---
 
 ## License
 
-MIT License — Copyright (c) 2026 `tarang18`
+Released under the [MIT License](LICENSE) — Copyright (c) 2026 `tarang18`.

@@ -1,0 +1,496 @@
+{
+  "n": 10,
+  "oracle_human_time_agreement": 1.0,
+  "oracle_human_space_agreement": 0.9,
+  "oracle_self_consistency": 1.0,
+  "two_run_exact_reproducibility": 1.0,
+  "items": [
+    {
+      "id": "hand_01_const",
+      "expected_time": "O(1)",
+      "expected_space": "O(1)",
+      "oracle_time": "O(1)",
+      "oracle_space": "O(1)",
+      "stable": true,
+      "justification": "Direct indexing of first/last element and len() executes fixed lines and allocates no container.",
+      "line_labels": [
+        {
+          "lineno": 2,
+          "class": "O(1)",
+          "share": 1.0,
+          "counts": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "resource": "time"
+        },
+        {
+          "lineno": 2,
+          "class": "O(1)",
+          "share": 0.0,
+          "counts": [
+            0,
+            0,
+            0,
+            32,
+            0
+          ],
+          "resource": "memory"
+        }
+      ]
+    },
+    {
+      "id": "hand_02_binary_search",
+      "expected_time": "O(log n)",
+      "expected_space": "O(1)",
+      "oracle_time": "O(log n)",
+      "oracle_space": "O(1)",
+      "stable": true,
+      "justification": "Halves [lo, hi] every iteration using two scalar pointers.",
+      "line_labels": [
+        {
+          "lineno": 8,
+          "class": "O(log n)",
+          "share": 0.3238,
+          "counts": [
+            10,
+            16,
+            22,
+            28,
+            34
+          ],
+          "resource": "time"
+        },
+        {
+          "lineno": 3,
+          "class": "O(log n)",
+          "share": 0.1714,
+          "counts": [
+            6,
+            9,
+            12,
+            15,
+            18
+          ],
+          "resource": "time"
+        },
+        {
+          "lineno": 4,
+          "class": "O(log n)",
+          "share": 0.1619,
+          "counts": [
+            5,
+            8,
+            11,
+            14,
+            17
+          ],
+          "resource": "time"
+        }
+      ]
+    },
+    {
+      "id": "hand_03_linear_sum",
+      "expected_time": "O(n)",
+      "expected_space": "O(1)",
+      "oracle_time": "O(n)",
+      "oracle_space": "O(1)",
+      "stable": true,
+      "justification": "Single loop visits each element once and accumulates into one scalar.",
+      "line_labels": [
+        {
+          "lineno": 4,
+          "class": "O(n)",
+          "share": 0.4282,
+          "counts": [
+            36,
+            96,
+            240,
+            600,
+            1350
+          ],
+          "resource": "time"
+        },
+        {
+          "lineno": 3,
+          "class": "O(n)",
+          "share": 0.2858,
+          "counts": [
+            25,
+            65,
+            161,
+            401,
+            901
+          ],
+          "resource": "time"
+        },
+        {
+          "lineno": 5,
+          "class": "O(n)",
+          "share": 0.2854,
+          "counts": [
+            24,
+            64,
+            160,
+            400,
+            900
+          ],
+          "resource": "time"
+        }
+      ]
+    },
+    {
+      "id": "hand_04_prefix_alloc",
+      "expected_time": "O(n)",
+      "expected_space": "O(n)",
+      "oracle_time": "O(n)",
+      "oracle_space": "O(n)",
+      "stable": true,
+      "justification": "Single loop appends one entry per element to output list.",
+      "line_labels": [
+        {
+          "lineno": 6,
+          "class": "O(n)",
+          "share": 0.4994,
+          "counts": [
+            48,
+            128,
+            320,
+            800,
+            1800
+          ],
+          "resource": "time"
+        },
+        {
+          "lineno": 4,
+          "class": "O(n)",
+          "share": 0.25,
+          "counts": [
+            25,
+            65,
+            161,
+            401,
+            901
+          ],
+          "resource": "time"
+        },
+        {
+          "lineno": 5,
+          "class": "O(n)",
+          "share": 0.2497,
+          "counts": [
+            24,
+            64,
+            160,
+            400,
+            900
+          ],
+          "resource": "time"
+        }
+      ]
+    },
+    {
+      "id": "hand_05_merge_sort",
+      "expected_time": "O(n log n)",
+      "expected_space": "O(n)",
+      "oracle_time": "O(n log n)",
+      "oracle_space": "O(n)",
+      "stable": true,
+      "justification": "Divide-and-conquer splits array in half log2(n) levels with linear merge per level.",
+      "line_labels": [
+        {
+          "lineno": 10,
+          "class": "O(n log n)",
+          "share": 0.2107,
+          "counts": [
+            151,
+            615,
+            2221,
+            7287,
+            21428
+          ],
+          "resource": "time"
+        },
+        {
+          "lineno": 14,
+          "class": "O(n log n)",
+          "share": 0.1929,
+          "counts": [
+            124,
+            524,
+            1990,
+            6628,
+            19618
+          ],
+          "resource": "time"
+        },
+        {
+          "lineno": 11,
+          "class": "O(n log n)",
+          "share": 0.191,
+          "counts": [
+            120,
+            520,
+            1942,
+            6508,
+            19429
+          ],
+          "resource": "time"
+        }
+      ]
+    },
+    {
+      "id": "hand_06_nested_quad",
+      "expected_time": "O(n**2)",
+      "expected_space": "O(1)",
+      "oracle_time": "O(n**2)",
+      "oracle_space": "O(1)",
+      "stable": true,
+      "justification": "Two nested loops over all pairs with scalar counter.",
+      "line_labels": [
+        {
+          "lineno": 5,
+          "class": "O(n**2)",
+          "share": 0.4283,
+          "counts": [
+            614,
+            3485,
+            15058,
+            60134,
+            194623
+          ],
+          "resource": "time"
+        },
+        {
+          "lineno": 4,
+          "class": "O(n**2)",
+          "share": 0.2868,
+          "counts": [
+            440,
+            2400,
+            10200,
+            40400,
+            130320
+          ],
+          "resource": "time"
+        },
+        {
+          "lineno": 6,
+          "class": "O(n**2)",
+          "share": 0.2842,
+          "counts": [
+            372,
+            2246,
+            9884,
+            39732,
+            129154
+          ],
+          "resource": "time"
+        }
+      ]
+    },
+    {
+      "id": "hand_07_matrix_alloc",
+      "expected_time": "O(n**2)",
+      "expected_space": "O(n**2)",
+      "oracle_time": "O(n**2)",
+      "oracle_space": "O(n**3)",
+      "stable": true,
+      "justification": "Allocates full n x n list-of-lists grid.",
+      "line_labels": [
+        {
+          "lineno": 3,
+          "class": "O(n**2)",
+          "share": 1.0,
+          "counts": [
+            421,
+            2353,
+            10101,
+            40201,
+            129961
+          ],
+          "resource": "time"
+        },
+        {
+          "lineno": 2,
+          "class": "O(1)",
+          "share": 0.0,
+          "counts": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "resource": "time"
+        },
+        {
+          "lineno": 4,
+          "class": "O(1)",
+          "share": 0.0,
+          "counts": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "resource": "time"
+        }
+      ]
+    },
+    {
+      "id": "hand_08_triple_cubic",
+      "expected_time": "O(n**3)",
+      "expected_space": "O(1)",
+      "oracle_time": "O(n**3)",
+      "oracle_space": "O(1)",
+      "stable": true,
+      "justification": "Three nested loops over n with scalar accumulator.",
+      "line_labels": [
+        {
+          "lineno": 7,
+          "class": "O(n**3)",
+          "share": 0.6471,
+          "counts": [
+            432,
+            2000,
+            8192,
+            27648,
+            78608
+          ],
+          "resource": "time"
+        },
+        {
+          "lineno": 6,
+          "class": "O(n**3)",
+          "share": 0.3426,
+          "counts": [
+            288,
+            1200,
+            4608,
+            14976,
+            41616
+          ],
+          "resource": "time"
+        },
+        {
+          "lineno": 5,
+          "class": "O(n**2)",
+          "share": 0.0101,
+          "counts": [
+            48,
+            120,
+            288,
+            624,
+            1224
+          ],
+          "resource": "time"
+        }
+      ]
+    },
+    {
+      "id": "hand_09_fib_exp",
+      "expected_time": "O(2**n)",
+      "expected_space": "O(1)",
+      "oracle_time": "O(2**n)",
+      "oracle_space": "O(1)",
+      "stable": true,
+      "justification": "Branching recursion without memoization (~phi^n calls; tiny n<=12 stack delta falls under tracemalloc noise floor).",
+      "line_labels": [
+        {
+          "lineno": 2,
+          "class": "O(2**n)",
+          "share": 0.5,
+          "counts": [
+            9,
+            25,
+            67,
+            177,
+            465
+          ],
+          "resource": "time"
+        },
+        {
+          "lineno": 3,
+          "class": "O(2**n)",
+          "share": 0.2505,
+          "counts": [
+            5,
+            13,
+            34,
+            89,
+            233
+          ],
+          "resource": "time"
+        },
+        {
+          "lineno": 4,
+          "class": "O(2**n)",
+          "share": 0.2495,
+          "counts": [
+            4,
+            12,
+            33,
+            88,
+            232
+          ],
+          "resource": "time"
+        }
+      ]
+    },
+    {
+      "id": "hand_10_perms_fact",
+      "expected_time": "O(n!)",
+      "expected_space": "O(1)",
+      "oracle_time": "O(n!)",
+      "oracle_space": "O(1)",
+      "stable": true,
+      "justification": "Iterates all n! permutations yielded lazily by itertools.permutations.",
+      "line_labels": [
+        {
+          "lineno": 4,
+          "class": "O(n!)",
+          "share": 0.6665,
+          "counts": [
+            12,
+            48,
+            240,
+            1440,
+            10080
+          ],
+          "resource": "time"
+        },
+        {
+          "lineno": 3,
+          "class": "O(n!)",
+          "share": 0.3333,
+          "counts": [
+            7,
+            25,
+            121,
+            721,
+            5041
+          ],
+          "resource": "time"
+        },
+        {
+          "lineno": 2,
+          "class": "O(1)",
+          "share": 0.0001,
+          "counts": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "resource": "time"
+        }
+      ]
+    }
+  ]
+}

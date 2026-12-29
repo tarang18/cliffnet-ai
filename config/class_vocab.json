@@ -1,0 +1,26 @@
+{
+  "version": "2.0.0",
+  "argument_naming": {
+    "primary": "n",
+    "secondary": "m"
+  },
+  "classes": [
+    { "id": 0, "name": "O(1)",          "rank": 0, "basis": "const" },
+    { "id": 1, "name": "O(log n)",      "rank": 1, "basis": "logn" },
+    { "id": 2, "name": "O(n)",          "rank": 2, "basis": "n" },
+    { "id": 3, "name": "O(n log n)",    "rank": 3, "basis": "nlogn" },
+    { "id": 4, "name": "O(n*m)",        "rank": 4, "basis": "nm" },
+    { "id": 5, "name": "O(n**2)",       "rank": 5, "basis": "n2" },
+    { "id": 6, "name": "O(n**2 log n)", "rank": 6, "basis": "n2logn" },
+    { "id": 7, "name": "O(n**3)",       "rank": 7, "basis": "n3" },
+    { "id": 8, "name": "O(2**n)",       "rank": 8, "basis": "exp2" },
+    { "id": 9, "name": "O(n!)",         "rank": 9, "basis": "fact" }
+  ],
+  "knee_buckets": ["<1e2", "1e2-1e3", "1e3-1e4", "1e4-1e5", "1e5-1e6", "1e6-1e7", ">1e7", "none"],
+  "blame_roles": ["dominant", "contributing", "constant_factor"],
+  "resources": ["time", "memory"],
+  "blame_tolerance": {
+    "strict": "Predicted line equals oracle dominant line exactly.",
+    "loop_nest": "Predicted line equals oracle dominant line OR resides in the exact same innermost For/While/comprehension AST node."
+  }
+}

@@ -1,0 +1,49 @@
+[project]
+name = "cliffnet-scale"
+version = "4.0.0"
+oracle_version = "oracle-v2.0.0"
+python_min = "3.12"
+seed = 42
+
+[oracle]
+strategies = ["sorted", "reverse_sorted", "random", "all_equal", "duplicated", "adversarial"]
+repeats_k = 3
+call_timeout_s = 0.6
+subprocess_timeout_s = 10.0
+memory_cap_mb = 128
+early_abort_growth_ratio = 2.2
+max_workers = 3
+min_points_for_fit = 3
+
+[splits]
+policy = "by_repo_never_by_function"
+train_ratio = 0.60
+val_ratio = 0.15
+cal_ratio = 0.10
+test_ratio = 0.15
+
+[inference]
+cpu_only = true
+no_network = true
+max_p95_ms = 2000.0
+max_rss_mb = 2048.0
+default_budget = "1s"
+abstain_threshold = 0.45
+
+[model.qwen]
+model_id = "Qwen/Qwen2.5-Coder-1.5B-Instruct"
+quantization = "Q4_K_M"
+gguf_path = "models/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf"
+# SHA-256 hash pinned once downloaded/exported on a GPU/high-RAM host
+weights_sha256 = "UNPINNED_LOCAL_RUNTIME_NOT_INSTALLED"
+grammar_path = "config/grammar.gbnf"
+context_tokens = 2048
+
+[model.fallback]
+backend = "gbdt"
+gbdt_artifact = "models/gbdt_ast_probe.json"
+gbdt_sha256 = "051c09bc708b64e928fd6270b5824b57b0ec088c3bb66cf1635cb2a32f00948f"
+gbdt_no_probe_sha256 = "be2059f2ab76031502a4bc9f0b82264e84ffd15b31bfb0cf23e4f070c5c4309e"
+encoder_artifact = "models/encoder_ast_probe.npz"
+encoder_sha256 = "bfb5dd28a4d096c7d708f95d6ed61e7066641e71e78bcea4e1a3336f66041c7e"
+encoder_no_probe_sha256 = "db15ee6ba0a73830263facad8a440b35b53e98d85886ee4e26881748ea962537"

@@ -1,0 +1,33 @@
+{
+  "policy": "by_repo_never_by_function",
+  "repo_to_split": {
+    "adversarial_seeds": "train",
+    "algorithms": "test",
+    "boltons": "cal",
+    "more_itertools": "val",
+    "stdlib_lib": "test",
+    "thealgorithms": "train"
+  },
+  "counts": {
+    "train": 192,
+    "test": 187,
+    "val": 10,
+    "cal": 6
+  },
+  "repos_per_split": {
+    "train": [
+      "adversarial_seeds",
+      "thealgorithms"
+    ],
+    "val": [
+      "more_itertools"
+    ],
+    "cal": [
+      "boltons"
+    ],
+    "test": [
+      "algorithms",
+      "stdlib_lib"
+    ]
+  }
+}
