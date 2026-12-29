@@ -65,7 +65,7 @@ def main() -> None:
         prog="cliffnet",
         description="CliffNet AI v2 — Scaling laws, timeout cliffs, CliffLM reasoning, static metrics & CI gate.",
     )
-    parser.add_argument("file", nargs="?", help="Path to Python file (omit to read stdin)")
+    parser.add_argument("files", nargs="*", help="Python file path(s) (omit to read stdin; 2+ files run multi-file scan)")
     parser.add_argument("--scan", help="Scan all .py files in a directory (CI mode)")
     parser.add_argument("--fail-above", choices=CLASSES, help="Exit 1 if any file exceeds this Big-O tier")
     parser.add_argument("--weights", default=DEFAULT_WEIGHTS, help="Path to CliffNet .npz checkpoint")
@@ -90,7 +90,8 @@ def main() -> None:
     model = CliffNetModel.load_npz(args.weights)
     lm = CliffLM.load_npz(args.lm_weights) if os.path.exists(args.lm_weights) else None
 
-    if args.scan:
+    explicit_multi = (not args.scan) and len(args.files) > 1
+    if args.scan or explicit_multi:
         from src.exporters import (
             build_pr_comment_markdown,
             make_shields_badge,
@@ -106,7 +107,8 @@ def main() -> None:
             summarize_scan,
         )
 
-        files = _collect_py_files(args.scan)
+        scan_root = args.scan if args.scan else os.getcwd()
+        files = _collect_py_files(args.scan) if args.scan else [p for p in args.files if p.endswith(".py") and os.path.isfile(p)]
         threshold = _rank_class(args.fail_above) if args.fail_above else 99
         results = []
         failed = []
@@ -116,7 +118,7 @@ def main() -> None:
                 with open(fp, "r", encoding="utf-8-sig") as f:
                     src = f.read()
                 rep = analyze_code(src, model, lm=None, include_auto_fix=args.fix_all_preview)
-                rel = os.path.relpath(fp, args.scan)
+                rel = os.path.relpath(fp, scan_root)
                 row = {
                     "file": rel,
                     "big_o": rep["big_o"],
@@ -140,8 +142,11 @@ def main() -> None:
         if args.append_history:
             append_history(snapshot, args.append_history)
         diff_report = None
-        if args.compare_baseline and os.path.exists(args.compare_baseline):
-            diff_report = compare_baseline(load_baseline(args.compare_baseline), snapshot)
+        if args.compare_baseline:
+            if os.path.exists(args.compare_baseline):
+                diff_report = compare_baseline(load_baseline(args.compare_baseline), snapshot)
+            else:
+                print(f"[WARN] Baseline file not found: {args.compare_baseline}", file=sys.stderr)
         if args.export_html:
             hist = load_history(args.append_history) if args.append_history else []
             html_doc = render_html_repo_report(results, history=hist)
@@ -198,8 +203,9 @@ def main() -> None:
             sys.exit(1)
         return
 
-    if args.file:
-        with open(args.file, "r", encoding="utf-8-sig") as f:
+    single_file = args.files[0] if args.files else None
+    if single_file:
+        with open(single_file, "r", encoding="utf-8-sig") as f:
             source = f.read()
     else:
         source = sys.stdin.read().lstrip("\ufeff")
@@ -219,7 +225,7 @@ def main() -> None:
                 for i, h in enumerate(report["hotspot_lines"])
             ],
         }
-        print(json.dumps(contract_to_speedscope(fake_contract, profile_name=args.file or "stdin"), indent=2))
+        print(json.dumps(contract_to_speedscope(fake_contract, profile_name=single_file or "stdin"), indent=2))
         return
 
     if args.json or args.format == "json":

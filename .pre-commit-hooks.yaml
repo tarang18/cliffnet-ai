@@ -1,6 +1,8 @@
 - id: cliffnet-complexity-gate
   name: CliffNet Complexity & Bottleneck Gate
   description: Fails commits introducing functions above the configured Big-O threshold.
-  entry: python -m cliffnet.cli --fail-above O(n^2)
+  entry: python -m cliffnet.cli
+  args: ["--fail-above", "O(n^2)"]
   language: system
   types: [python]
+  pass_filenames: true

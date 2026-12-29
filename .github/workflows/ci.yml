@@ -1,14 +1,23 @@
 name: CliffNet CI
+
 on:
   push:
     branches: ["main"]
   pull_request:
     branches: ["main"]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test-v2:
     name: CliffNet v2 + CliffLM (Python 3.11)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,6 +29,7 @@ jobs:
   test-v4-src:
     name: Empirical Oracle & Predictor (Python 3.13)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -27,5 +37,44 @@ jobs:
           python-version: "3.13"
       - run: pip install numpy
       - run: python -m unittest discover -s tests_src -v
-      - run: python -m py_compile scripts/reproduce.py scripts/train_qwen_lora.py
-      - run: python -m src.cli cliffnet/optimizer.py --func auto_optimize_python --n-arg source --budget 1s
+      - name: Compile all Python modules
+        run: python -m compileall -q src cliffnet scripts
+      - name: Verify strict JSON & Speedscope CLI
+        run: |
+          python -m src.cli cliffnet/optimizer.py --func auto_optimize_python --n-arg source --budget 1s > /tmp/pred.json
+          python -m src.cli cliffnet/optimizer.py --func auto_optimize_python --n-arg source --format speedscope > /tmp/pred.speedscope.json
+          python -c "import json; assert json.load(open('/tmp/pred.speedscope.json'))['version']=='0.1.0'"
+
+  verify-pipelines-and-web:
+    name: Pipelines, JS, VS Code Ext & Hash Integrity
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: pip install numpy pyyaml
+      - name: JS syntax & unit tests (Web + Vercel API + VS Code ext)
+        run: |
+          node --check docs/app.js
+          node --check docs/extras.js
+          node --check docs/chat.js
+          node --check api/chat.js
+          node --check vscode-cliffnet/analyzer.js
+          node --check vscode-cliffnet/extension.js
+          node -e "const h=require('./api/chat.js');const mk=()=>({code:0,body:null,setHeader(){},status(c){this.code=c;return this;},json(b){this.body=b;return this;},end(){return this;}});(async()=>{const r1=mk();await h({method:'GET'},r1);if(r1.code!==405)throw new Error('want 405');const r2=mk();await h({method:'POST',body:{code:'for x in a:\n    pass\nfor y in b:\n    pass'}},r2);if(r2.body.time_class!=='O(n)')throw new Error('seq loop bug');const r3=mk();await h({method:'POST',body:{code:'def f(xs):\n    s=[]\n    for x in xs:\n        if x not in s:\n            s.append(x)'}},r3);if(r3.body.time_class!=='O(n**2)')throw new Error('quad bug');console.log('api/chat.js OK');})();"
+          node -e "const {analyzeSource}=require('./vscode-cliffnet/analyzer');const py=analyzeSource('def ok(n):\n    return n\n\ndef slow(xs):\n    s=[]\n    for x in xs:\n        if x not in s:\n            s.append(x)\n    return s\n\ndef fib(n):\n    if n<=1:\n        return n\n    return fib(n-1)+fib(n-2)','python');if(py[0].bigO!=='O(1)'||py[1].bigO!=='O(n^2)'||py[2].bigO!=='O(2^n)')throw new Error('VS Code analyzer failed');console.log('vscode analyzer OK');"
+      - name: Validate YAML, JSON configs & pinned model SHA-256 hashes
+        run: |
+          python -c "import glob,json,yaml,hashlib,tomllib; [yaml.safe_load(open(p,encoding='utf-8')) for p in glob.glob('.github/workflows/*.yml')+['.pre-commit-hooks.yaml']]; [json.load(open(p,encoding='utf-8')) for p in ['config/output_schema.json','vercel.json','vscode-cliffnet/package.json','results/baseline.json']]; cfg=tomllib.load(open('config/default.toml','rb'))['model']['fallback']; checks={'models/gbdt_ast_probe.json':cfg['gbdt_sha256'],'models/gbdt_no_probe.json':cfg['gbdt_no_probe_sha256'],'models/encoder_ast_probe.npz':cfg['encoder_sha256'],'models/encoder_no_probe.npz':cfg['encoder_no_probe_sha256']}; [(_ for _ in ()).throw(AssertionError(p)) if hashlib.sha256(open(p,'rb').read()).hexdigest()!=h else None for p,h in checks.items()]; print('YAML/JSON/SHA-256 OK')"
+      - name: Smoke-test CLI gates, baseline diff, SARIF, Speedscope & multi-file pre-commit
+        run: |
+          python -m cliffnet.cli --fail-above "O(n^3)" cliffnet/__init__.py cliffnet/api.py
+          python -m cliffnet.cli --scan cliffnet --fail-above "O(n^3)" --format sarif | python -c "import json,sys; d=json.load(sys.stdin); assert d['version']=='2.1.0'"
+          python -m cliffnet.cli --scan cliffnet --format speedscope | python -c "import json,sys; d=json.load(sys.stdin); assert d['version']=='0.1.0'"
+          python -m cliffnet.cli --scan cliffnet --compare-baseline results/baseline.json --fail-on-regression --format markdown | python -c "import sys; assert '<!-- cliffnet-ai-bot -->' in sys.stdin.read()"
+          python -m cliffnet.cli --scan cliffnet --badge

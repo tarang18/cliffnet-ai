@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cliffnet-ai"
-version = "4.0.0"
+version = "4.2.0"
 description = "Offline Python asymptotic scaling, budget-knee & line-level blame predictor with sys.monitoring + tracemalloc oracle and pure-NumPy CliffLM reasoning."
 readme = "README.md"
 license = { text = "MIT" }
@@ -21,7 +21,7 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
     "Topic :: Software Development :: Quality Assurance",
 ]
-dependencies = ["numpy>=1.26"]
+dependencies = ["numpy>=1.24"]
 
 [project.optional-dependencies]
 api = ["flask>=3.0"]

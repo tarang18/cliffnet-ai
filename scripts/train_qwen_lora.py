@@ -29,13 +29,15 @@ def main() -> None:
     with open(args.dataset, "r", encoding="utf-8") as f:
         rows = [json.loads(ln) for ln in f if ln.strip()]
     train = [r for r in rows if r.get("split") == "train"]
+    with open(args.dataset, "rb") as _df:
+        ds_sha = hashlib.sha256(_df.read()).hexdigest()
     with open(os.path.join(args.out_dir, "manifest.json"), "w", encoding="utf-8") as f:
         json.dump({
             "base_model": args.base_model,
             "lora_r": args.lora_r,
             "epochs": args.epochs,
             "train_rows": len(train),
-            "dataset_sha256": hashlib.sha256(open(args.dataset, "rb").read()).hexdigest(),
+            "dataset_sha256": ds_sha,
             "grammar": "config/grammar.gbnf",
         }, f, indent=2)
     print(f"Prepared {len(train)} training rows for {args.base_model}.")

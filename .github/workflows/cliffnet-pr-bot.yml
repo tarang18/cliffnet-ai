@@ -6,15 +6,21 @@ on:
       - "**.py"
       - "cliffnet/**"
       - "src/**"
+      - "results/baseline.json"
 
 permissions:
   contents: read
   pull-requests: write
   security-events: write
 
+concurrency:
+  group: pr-bot-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   complexity-report:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -22,10 +28,23 @@ jobs:
           python-version: "3.13"
       - run: pip install numpy
       - name: Scan repo, emit SARIF + PR Markdown comment
+        id: scan
         run: |
-          python -m cliffnet.cli --scan cliffnet --fail-above "O(n^3)" --format sarif > cliffnet.sarif || true
-          python -m cliffnet.cli --scan cliffnet --compare-baseline results/baseline.json --format markdown > cliffnet-pr.md || true
-      - name: Post sticky PR comment
+          sarif_rc=0
+          python -m cliffnet.cli --scan cliffnet --fail-above "O(n^3)" --format sarif > cliffnet.sarif || sarif_rc=$?
+          if [ "$sarif_rc" -gt 1 ]; then
+            echo "SARIF scan crashed with exit code $sarif_rc"
+            exit "$sarif_rc"
+          fi
+          md_rc=0
+          python -m cliffnet.cli --scan cliffnet --fail-above "O(n^3)" --compare-baseline results/baseline.json --fail-on-regression --format markdown > cliffnet-pr.md || md_rc=$?
+          if [ "$md_rc" -gt 1 ]; then
+            echo "Markdown baseline scan crashed with exit code $md_rc"
+            exit "$md_rc"
+          fi
+          echo "gate_exit=$md_rc" >> "$GITHUB_OUTPUT"
+      - name: Post sticky PR comment (same-repo PRs only)
+        if: github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/github-script@v7
         with:
           script: |
@@ -56,7 +75,10 @@ jobs:
             }
       - name: Upload SARIF to GitHub Code Scanning
         uses: github/codeql-action/upload-sarif@v3
-        if: always()
+        if: always() && hashFiles('cliffnet.sarif') != ''
         continue-on-error: true
         with:
           sarif_file: cliffnet.sarif
+      - name: Enforce complexity gate exit status
+        if: steps.scan.outputs.gate_exit != '0'
+        run: exit 1
