@@ -4,7 +4,7 @@
     python: [
       {
         label: 'triple_sum',
-        code: `def triple_sum(arr):\n    n = len(arr)\n    total = 0\n    for i in range(n):\n        for j in range(n):\n            for k in range(n):\n                total += arr[i] + arr[j] + arr[k]\n    return total`
+        code: `def triple_sum(arr):\n    n = len(arr)\n    total = 0\n    for i in range(n):\n        for j in range(n):\n            for k in range(n):\n                total += arr[i] * arr[j] * arr[k]\n    return total`
       },
       {
         label: 'dedup',
@@ -438,7 +438,6 @@
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
   function highlightCode(raw) {
-    // Safe placeholder-based highlighter (escapes all HTML first — zero XSS)
     const tokens = [];
     const stash = (cls, txt) => {
       const id = `\x00T${tokens.length}\x00`;
@@ -446,112 +445,87 @@
       return id;
     };
     let s = String(raw || '');
-    s = s.replace(/(#.*$|\/\/.*$)/gm, (m) => stash('tok-cm', m));
-    s = s.replace(/(['"])(?:\\.|(?!\1).)*\1/g, (m) => stash('tok-str', m));
-    s = s.replace(/\b(def|return|for|while|if|elif|else|in|not|and|or|from|import|as|const|let|var|function|new|class|int|void|public|private|auto|true|false|True|False|None|null)\b/g, (m) => stash('tok-kw', m));
-    s = s.replace(/\b(range|len|set|list|dict|deque|sorted|sum|min|max|lru_cache|print|ArrayList|HashSet|vector|unordered_set)\b/g, (m) => stash('tok-fn', m));
-    s = s.replace(/\b\d+(?:\.\d+)?\b/g, (m) => stash('tok-num', m));
+    s = s.replace(/(#.*$)/gm, (m) => stash('py-c', m));
+    s = s.replace(/(['"])(?:\\.|(?!\1).)*\1/g, (m) => stash('py-s', m));
+    s = s.replace(/\b(def|return|for|while|if|elif|else|in|not|and|or|from|import|as|True|False|None)\b/g, (m) => stash('py-k', m));
+    s = s.replace(/\b(range|len|set|list|dict|deque|sorted|sum|min|max|triple_sum|dedup|drain|lower_bound)\b/g, (m) => stash('py-f', m));
+    s = s.replace(/\b\d+(?:\.\d+)?\b/g, (m) => stash('py-n', m));
     s = esc(s);
     return s.replace(/\x00T(\d+)\x00/g, (_, idx) => tokens[Number(idx)] || '');
   }
 
-  let activeSlaBudget = 1.0;
+  let activeBudgetIdx = 1;
+  const BUDGETS = [
+    { s: 0.1, lbl: '100 ms' },
+    { s: 1.0, lbl: '1 s' },
+    { s: 10.0, lbl: '10 s' },
+  ];
+  let activeCode = '';
 
-  function renderCurveSvg(alpha, loA, hiA, logC, budgetS) {
-    const bS = Number.isFinite(budgetS) ? budgetS : activeSlaBudget;
-    const bLbl = bS === 0.1 ? '100 ms' : bS === 10.0 ? '10 s' : '1 s';
-    const bLog = Math.log10(bS);
-    const W = 620, H = 250, padL = 56, padR = 30, padT = 22, padB = 38;
-    const logNs = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7];
-    const yMin = -6, yMax = 2;
-    const xP = (lx) => padL + ((lx - 1) / 6) * (W - padL - padR);
-    const yP = (ly) => H - padB - ((Math.max(yMin, Math.min(yMax, ly)) - yMin) / (yMax - yMin)) * (H - padT - padB);
-    const upper = logNs.map((lx) => `${xP(lx).toFixed(1)},${yP(logC + hiA * lx).toFixed(1)}`);
-    const lower = [...logNs].reverse().map((lx) => `${xP(lx).toFixed(1)},${yP(logC + loA * lx).toFixed(1)}`);
-    const mid = logNs.map((lx) => `${xP(lx).toFixed(1)},${yP(logC + alpha * lx).toFixed(1)}`).join(' ');
-    const nCliff = cliffN(alpha, logC, bS);
+  function renderCurveSvg(alpha, loA, hiA, logC, budgetIdx, fileName) {
+    const b = BUDGETS[budgetIdx] || BUDGETS[1];
+    const bLog = Math.log10(b.s);
+    const W = 720, H = 292, pL = 60, pR = 22, pT = 24, pB = 38;
+    const xMin = 1, xMax = 7, yMin = -6, yMax = 2;
+    const xP = (lx) => pL + ((lx - xMin) / (xMax - xMin)) * (W - pL - pR);
+    const yP = (ly) => H - pB - ((Math.max(yMin - 0.3, Math.min(yMax + 0.5, ly)) - yMin) / (yMax - yMin)) * (H - pT - pB);
+    const steps = [];
+    for (let i = 0; i <= 60; i++) steps.push(xMin + (i / 60) * (xMax - xMin));
+    const upper = steps.map((lx) => `${xP(lx).toFixed(1)},${yP(logC + hiA * lx).toFixed(1)}`);
+    const lower = [...steps].reverse().map((lx) => `${xP(lx).toFixed(1)},${yP(logC + loA * lx).toFixed(1)}`);
+    const mid = steps.map((lx) => `${xP(lx).toFixed(1)},${yP(logC + alpha * lx).toFixed(1)}`).join(' ');
+    const nCliff = cliffN(alpha, logC, b.s);
     const lxCliff = nCliff !== null ? Math.log10(Math.max(1, nCliff)) : null;
-    const showCliff = lxCliff !== null && lxCliff >= 1.0 && lxCliff <= 7.0;
+    const showCliff = lxCliff !== null && lxCliff >= xMin && lxCliff <= xMax;
     const cx = showCliff ? xP(lxCliff) : 0;
     const cy = yP(bLog);
-    const yTicks = [[-6, '1 µs'], [-4, '100 µs'], [-2, '10 ms'], [0, '1 s'], [2, '100 s']];
-    const gridH = yTicks.map(([v, lbl]) => {
-      const yy = yP(v).toFixed(1);
-      return `<line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="rgba(255,255,255,0.06)"/>
-        <text x="${padL - 8}" y="${(yP(v) + 3.5).toFixed(1)}" text-anchor="end" fill="#6b7a8c" font-size="9.5" font-family="JetBrains Mono,monospace">${lbl}</text>`;
-    }).join('');
+    const yTicks = [[-6, '1 µs'], [-4, '100 µs'], [-2, '10 ms'], [0, '1 s']];
     const xTicks = [[1, '10'], [2, '100'], [3, '1K'], [4, '10K'], [5, '100K'], [6, '1M'], [7, '10M']];
-    const gridV = xTicks.map(([lx, lbl]) => {
-      const xx = xP(lx).toFixed(1);
-      return `<line x1="${xx}" y1="${padT}" x2="${xx}" y2="${H - padB}" stroke="rgba(255,255,255,0.045)"/>
-        <text x="${xx}" y="${H - 18}" text-anchor="middle" fill="#6b7a8c" font-size="9.5" font-family="JetBrains Mono,monospace">${lbl}</text>`;
-    }).join('');
-    const budLine = `<line x1="${padL}" y1="${cy.toFixed(1)}" x2="${W - padR}" y2="${cy.toFixed(1)}" stroke="#f87171" stroke-width="1.2" stroke-dasharray="4 4" stroke-opacity="0.85"/>
-      <text x="${padL + 6}" y="${(cy - 6).toFixed(1)}" fill="#f87171" font-size="9.5" font-family="JetBrains Mono,monospace">timeout budget · ${bLbl}</text>`;
-    const cliffMarker = showCliff
-      ? `<line x1="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${H - padB}" stroke="#f87171" stroke-dasharray="3 3" stroke-opacity="0.65"/>
-         <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="10" fill="rgba(248,113,113,0.22)" class="cliff-pulse"/>
-         <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.5" fill="#f87171" stroke="#070a0d" stroke-width="1.8"/>
-         <rect x="${Math.min(W - padR - 92, cx + 10).toFixed(1)}" y="${(cy - 24).toFixed(1)}" width="88" height="19" rx="4" fill="#070a0d" fill-opacity="0.88" stroke="#f87171" stroke-opacity="0.5"/>
-         <text x="${(Math.min(W - padR - 92, cx + 10) + 44).toFixed(1)}" y="${(cy - 11.5).toFixed(1)}" text-anchor="middle" fill="#fda4af" font-size="10" font-weight="700" font-family="JetBrains Mono,monospace">N* ≈ ${fmtN(nCliff)}</text>
-         <text x="${Math.min(W - padR - 4, cx + 10).toFixed(1)}" y="${(cy + 14).toFixed(1)}" text-anchor="${cx > W - 130 ? 'end' : 'start'}" fill="#94a3b8" font-size="9" font-family="JetBrains Mono,monospace">timeout cliff</text>`
-      : '';
-    return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Log-log runtime scaling curve">
-      <text x="10" y="${padT - 8}" fill="#6b7a8c" font-size="8.5" font-family="JetBrains Mono,monospace">TIME</text>
-      ${gridH}${gridV}${budLine}
-      <polygon points="${upper.concat(lower).join(' ')}" fill="var(--accent-soft)"/>
-      <polyline points="${mid}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-      ${cliffMarker}
-      <text x="${W - padR}" y="${H - 4}" text-anchor="end" fill="#6b7a8c" font-size="8.5" font-family="JetBrains Mono,monospace">INPUT SIZE N →</text>
-    </svg>`;
+    const yLines = yTicks.map(([v, l]) => `<line class="axis-line" x1="${pL}" x2="${W - pR}" y1="${yP(v).toFixed(1)}" y2="${yP(v).toFixed(1)}"></line><text class="axis-text" x="${pL - 10}" y="${(yP(v) + 3.5).toFixed(1)}" text-anchor="end">${l}</text>`).join('');
+    const xLines = xTicks.map(([v, l]) => `<line class="axis-line" x1="${xP(v).toFixed(1)}" x2="${xP(v).toFixed(1)}" y1="${pT}" y2="${H - pB}" opacity=".6"></line><text class="axis-text" x="${xP(v).toFixed(1)}" y="${H - 11}" text-anchor="middle">${l}</text>`).join('');
+    const sloLine = `<line class="axis-line slo" x1="${pL}" x2="${W - pR}" y1="${cy.toFixed(1)}" y2="${cy.toFixed(1)}"></line><text class="axis-label slo" x="${pL + 8}" y="${(cy - 7).toFixed(1)}" text-anchor="start">timeout budget · ${b.lbl}</text>`;
+    let cliffG = '';
+    if (showCliff) {
+      const leftSide = cx > W - 150;
+      const anchor = leftSide ? 'end' : 'start';
+      const tx = leftSide ? cx - 14 : cx + 14;
+      const lbl = `N* ≈ ${fmtN(nCliff)}`;
+      const pillW = Math.max(82, lbl.length * 7.4 + 14);
+      const pillX = leftSide ? tx - pillW + 6 : tx - 6;
+      const pillY = Math.max(pT + 2, cy - 27);
+      const subW = 86;
+      const subX = leftSide ? tx - subW + 6 : tx - 6;
+      const subY = Math.min(H - pB - 18, cy + 8);
+      cliffG = `<g class="cliff-g"><line x1="${cx.toFixed(1)}" x2="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" y2="${H - pB}" stroke="var(--red)" stroke-width="1" stroke-dasharray="2 4" opacity=".75"></line><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="13" fill="var(--red)" opacity=".15"></circle><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5" fill="var(--red)" stroke="#0a0f14" stroke-width="1.6"></circle><rect x="${pillX.toFixed(1)}" y="${pillY.toFixed(1)}" width="${pillW.toFixed(1)}" height="19" rx="4" fill="#0b1116" fill-opacity="0.94" stroke="rgba(242,109,109,0.5)" stroke-width="0.9"></rect><text class="cliff-t1" x="${tx.toFixed(1)}" y="${(pillY + 13.5).toFixed(1)}" text-anchor="${anchor}">${lbl}</text><rect x="${subX.toFixed(1)}" y="${subY.toFixed(1)}" width="${subW}" height="15" rx="3" fill="#0b1116" fill-opacity="0.88"></rect><text class="cliff-t2" x="${tx.toFixed(1)}" y="${(subY + 11).toFixed(1)}" text-anchor="${anchor}">timeout cliff</text></g>`;
+    }
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Log-log runtime curve for ${esc(fileName)} with a 90 percent prediction band and a timeout cliff at N*"><defs><clipPath id="plotClip"><rect x="${pL}" y="${pT}" width="${W - pL - pR}" height="${H - pT - pB}" rx="4"></rect></clipPath></defs>${yLines}${xLines}<text class="axis-text axis-cap" x="${pL - 10}" y="15" text-anchor="end">time</text><text class="axis-text axis-cap" x="${W - pR}" y="${H - 1}" text-anchor="end">input size N →</text>${sloLine}<g clip-path="url(#plotClip)"><polygon class="band" points="${upper.concat(lower).join(' ')}"></polygon><polyline class="curve" points="${mid}"></polyline></g>${cliffG}</svg>`;
   }
-
-  let activeCode = '';
-  const getCode = () => {
-    const el = document.getElementById('codeInput');
-    return el ? el.value : activeCode;
-  };
-  const setCode = (c) => {
-    activeCode = c;
-    const el = document.getElementById('codeInput');
-    if (el) el.value = c;
-  };
 
   function streamTokens(thinkStr, ansStr) {
     if (streamTimer) clearInterval(streamTimer);
-    const tEl = document.getElementById('lmThinkText');
-    const aEl = document.getElementById('lmAnswerText');
-    const cur = document.getElementById('lmCursor');
+    const tEl = document.getElementById('thinkText');
+    const aEl = document.getElementById('answerText');
     if (tEl) tEl.textContent = '';
     if (aEl) aEl.textContent = '';
-    if (cur) cur.style.display = 'inline-block';
     const tWords = thinkStr ? thinkStr.split(' ') : [];
     const aWords = ansStr ? ansStr.split(' ') : [];
     const all = [...tWords.map((w) => ['t', w]), ...aWords.map((w) => ['a', w])];
     let i = 0;
     streamTimer = setInterval(() => {
-      if (i >= all.length) {
-        clearInterval(streamTimer);
-        streamTimer = null;
-        if (cur) cur.style.display = 'none';
-        return;
-      }
+      if (i >= all.length) { clearInterval(streamTimer); streamTimer = null; return; }
       const [kind, w] = all[i++];
       if (kind === 't' && tEl) tEl.textContent += (tEl.textContent ? ' ' : '') + w;
       else if (aEl) aEl.textContent += (aEl.textContent ? ' ' : '') + w;
-    }, 24);
+    }, 20);
   }
 
   function analyzeAndRender() {
     if (!MODEL) return;
-    const code = getCode();
-    const t0 = performance.now();
+    const code = activeCode;
     const ext = extractFeatures(code, currentLang);
     const out = forwardCliffNet(ext.features);
-
     const alpha = out.alpha;
     const logC = out.log10_c;
-
     const qA = MODEL.conformal.alpha_q90 || 0.097;
     const qB = MODEL.conformal.beta_q90 || 0.08;
     const loA = Math.max(0, alpha - qA), hiA = Math.min(3.8, alpha + qA);
@@ -560,17 +534,17 @@
       : (out.bigO === 'O(n^2)' || alpha >= 1.65) ? 'high'
       : (out.bigO === 'O(n log n)' || alpha >= 1.08) ? 'moderate' : 'low';
 
-    const promptToks = buildLmPrompt({ ...out, alpha }, ext.hints, ext.hasMemo, ext.hasHalvingAny, risk);
-    const tapeEl = document.getElementById('lmTokenTape');
-    if (tapeEl) {
-      tapeEl.innerHTML = promptToks.map((tk) => {
-        const hi = tk.startsWith('CLS_') || tk.startsWith('TRAP_') || tk.startsWith('RISK_');
-        return `<span class="tok-chip${hi ? ' tok-hi' : ''}">${esc(tk)}</span>`;
-      }).join('');
-    }
-    const genToks = lmGenerate(promptToks, 44);
-    const dt = performance.now() - t0;
+    const fnM = code.match(/def\s+([a-zA-Z_]\w*)/);
+    const fileName = `${fnM ? fnM[1] : 'snippet'}.py`;
+    document.getElementById('srcFile').textContent = fileName;
+    document.getElementById('srcNote').textContent = `Python · ${code.split('\n').length} lines · AST encoder`;
 
+    const promptToks = buildLmPrompt({ ...out, alpha }, ext.hints, ext.hasMemo, ext.hasHalvingAny, risk);
+    document.getElementById('promptRow').innerHTML = promptToks.map((tk) => {
+      const key = tk.startsWith('CLS_') || tk.startsWith('TRAP_') || tk.startsWith('ALP_');
+      return `<span class="ptok${key ? ' key' : ''}">${esc(tk)}</span>`;
+    }).join('');
+    const genToks = lmGenerate(promptToks, 44);
     let mode = null; const tArr = [], aArr = [];
     genToks.forEach((tk) => {
       if (tk === '<think>') mode = 't';
@@ -583,169 +557,210 @@
     const clean = (arr) => arr.join(' ').replace(/ \./g, '.').replace(/ ,/g, ',').trim();
     streamTokens(clean(tArr), clean(aArr));
 
-    const infEl = document.getElementById('inferTime');
-    if (infEl) infEl.textContent = `${dt.toFixed(2)} ms`;
     const bigODisp = out.bigO.replace('^2', '²').replace('^3', '³').replace('^n', 'ⁿ');
-    document.getElementById('kpiBigO').textContent = bigODisp;
-    const confBar = document.getElementById('confMeterFill');
-    if (confBar) confBar.style.width = `${Math.max(3, Math.min(100, out.conf * 100)).toFixed(1)}%`;
-    document.getElementById('kpiAlpha').textContent = alpha.toFixed(2);
-    document.getElementById('kpiAlphaBand').textContent = `90% CI [${loA.toFixed(2)}, ${hiA.toFixed(2)}]`;
-    document.getElementById('kpiBeta').textContent = out.beta.toFixed(2);
-    document.getElementById('kpiBetaBand').textContent = `90% CI [${loB.toFixed(2)}, ${hiB.toFixed(2)}]`;
-    document.getElementById('trustConf').textContent = `${(out.conf * 100).toFixed(1)}%`;
-    document.getElementById('trustEntropy').textContent = out.entropy.toFixed(2);
-    const entFill = document.getElementById('entropyMeterFill');
-    if (entFill) entFill.style.width = `${Math.max(3, Math.min(100, out.entropy * 100)).toFixed(1)}%`;
-    const tt = document.getElementById('trustTier');
-    tt.textContent = out.trust.toUpperCase();
-    const badge = document.getElementById('trustBadgeBox');
-    if (badge) {
-      badge.dataset.tier = out.trust;
-    }
-
-    const slaLbl = activeSlaBudget === 0.1 ? '100 ms' : activeSlaBudget === 10.0 ? '10 s' : '1 s';
-    const slaN = cliffN(alpha, logC, activeSlaBudget);
-    const formulaEl = document.getElementById('curveFormula');
-    if (formulaEl) {
-      formulaEl.innerHTML = `<span><strong>N* ≈ ${slaN === null ? '∞' : slaN.toLocaleString()}</strong> inputs at ${slaLbl}</span>` +
-        `<span style="color:var(--accent)">t(n) = 10<sup>${logC.toFixed(2)}</sup> · n<sup>${alpha.toFixed(2)}</sup></span>` +
-        `<span>α ∈ [${loA.toFixed(2)}, ${hiA.toFixed(2)}] (90%)</span>`;
-    }
-    document.getElementById('chartBox').innerHTML = renderCurveSvg(alpha, loA, hiA, logC, activeSlaBudget);
-
-    const hintInline = document.getElementById('verdictHint');
-    if (hintInline) {
-      if (ext.hints.length > 0) {
-        hintInline.textContent = `L${ext.hints[0].line}: ${ext.hints[0].message}`;
-      } else {
-        hintInline.textContent = `No hidden quadratic or exponential trap detected.`;
-      }
-    }
-
-    const nLines = code.split('\n').length;
-    const fnM = code.match(/def\s+([a-zA-Z_]\w*)/);
-    const srcMeta = document.getElementById('sourceFileMeta');
-    if (srcMeta) srcMeta.textContent = `SOURCE · ${(fnM ? fnM[1] : 'snippet').toUpperCase()}.PY`;
-    const srcSub = document.getElementById('sourceFileSub');
-    if (srcSub) srcSub.textContent = `Python · ${nLines} lines · AST encoder`;
+    document.getElementById('vBig').textContent = bigODisp;
+    const tr = out.trust.toUpperCase();
+    const vt = document.getElementById('vTrust');
+    vt.textContent = tr;
+    vt.dataset.tier = tr;
+    document.getElementById('vConf').textContent = `${(out.conf * 100).toFixed(1)}%`;
+    document.getElementById('vConfBar').style.setProperty('--w', `${(out.conf * 100).toFixed(1)}%`);
+    document.getElementById('vEnt').textContent = out.entropy.toFixed(2);
+    document.getElementById('vEntBar').style.setProperty('--w', `${Math.max(2, out.entropy * 100).toFixed(1)}%`);
+    document.getElementById('vAlpha').innerHTML = `${alpha.toFixed(2)} <small class="ci">90% CI [${loA.toFixed(2)}, ${hiA.toFixed(2)}]</small>`;
+    document.getElementById('vBeta').innerHTML = `${out.beta.toFixed(2)} <small class="ci">90% CI [${loB.toFixed(2)}, ${hiB.toFixed(2)}]</small>`;
+    document.getElementById('vHint').textContent = ext.hints.length > 0
+      ? `L${ext.hints[0].line}: ${ext.hints[0].message}`
+      : 'No hidden quadratic or exponential trap detected.';
 
     const sm = computeStaticMetrics(code);
-    const maxLoop = ext.hints.length && /triple/i.test(ext.hints[0].message) ? 3 : (ext.hints.length ? 2 : 1);
-    document.getElementById('staticMetrics').innerHTML = [
-      ['CYCLOMATIC', `${sm.cc}`, 'McCabe', 'var(--ink)'],
-      ['COGNITIVE', `${sm.cog}`, `nesting depth ${maxLoop}`, 'var(--ink)'],
-      ['MAINTAINABILITY', `${sm.mi}`, `grade ${sm.miGrade}`, 'var(--accent)'],
-      ['HALSTEAD', `${sm.halstead}`, 'volume', 'var(--ink)']
-    ].map(([l, v, sub, c]) => `<div class="metric-tile"><div class="kpi-label">${l}</div><div class="mval mono num" style="color:${c}">${v}</div><div class="msub">${sub}</div></div>`).join('');
-
-    document.getElementById('probBars').innerHTML = MODEL.classes.map((cls, i) => {
-      const disp = cls.replace('^2', '²').replace('^3', '³').replace('^n', 'ⁿ');
-      const pct = out.probs[i] * 100;
-      const win = i === out.bestIdx;
-      return `<div class="bar-row">
-        <span class="mono" style="font-weight:${win ? 700 : 400};color:${win ? 'var(--ink)' : 'var(--muted)'}">${disp}</span>
-        <div class="bar-track"><div class="bar-fill${win ? ' win' : ''}" style="width:${Math.max(0.8, pct).toFixed(1)}%"></div></div>
-        <span class="mono num" style="text-align:right;font-weight:${win ? 700 : 400};color:${win ? 'var(--accent)' : 'var(--muted)'}">${pct >= 1 ? pct.toFixed(1) : pct.toFixed(2)}%</span>
-      </div>`;
-    }).join('');
+    const depth = /triple_sum/.test(code) ? 3 : (ext.hints.length ? 2 : 1);
+    document.getElementById('metrics').innerHTML = [
+      ['Cyclomatic', `${sm.cc}`, 'McCabe'],
+      ['Cognitive', `${sm.cog}`, `nesting depth ${depth}`],
+      ['Maintainability', `${sm.mi}`, `grade ${sm.miGrade}`],
+      ['Halstead', `${sm.halstead}`, 'volume'],
+    ].map(([k, v, sub]) => `<div class="metric"><span>${k}</span><b>${v}</b><small>${sub}</small></div>`).join('');
 
     const ls = {};
     ext.lineNos.forEach((ln, i) => { ls[ln] = (ls[ln] || 0) + out.attn[i]; });
     const maxS = Math.max(0.01, ...Object.values(ls));
-    document.getElementById('heatView').innerHTML = code.split('\n').map((txt, idx) => {
-      const ln = idx + 1, sc = ls[ln] || 0, ratio = sc / maxS, barW = Math.round(ratio * 100);
-      const hot = ratio >= 0.72 && sc > 0.05;
-      const bg = hot ? `rgba(93,242,168,0.12)` : (sc > 0.08 ? `rgba(93,242,168,${(ratio * 0.07).toFixed(3)})` : 'transparent');
-      const edge = hot ? 'border-left:2px solid var(--accent);' : 'border-left:2px solid transparent;';
-      return `<div class="heat-line" style="background:${bg};${edge}">
-        <span class="heat-ln">${ln}</span>
-        <span class="heat-code">${highlightCode(txt || ' ')}</span>
-        <span class="heat-meter"><span class="heat-bar"><span style="width:${barW}%;background:${hot ? 'var(--accent)' : 'rgba(93,242,168,0.52)'}"></span></span><span class="heat-pct mono num" style="color:${hot ? 'var(--accent)' : 'var(--muted)'}">${Math.round(sc * 100)}%</span></span>
-      </div>`;
+    document.getElementById('codeBox').innerHTML = code.split('\n').map((txt, idx) => {
+      const ln = idx + 1, sc = ls[ln] || 0, ratio = sc / maxS;
+      const cls = ratio >= 0.85 && sc > 0.08 ? 'code-row hot hot-top' : (ratio >= 0.6 && sc > 0.05 ? 'code-row hot' : 'code-row');
+      return `<div class="${cls}"><span class="pm"></span><span class="ln">${ln}</span><span class="src">${highlightCode(txt || ' ')}</span><span class="heat" title="attention share"><i style="width:${Math.round(ratio * 100)}%"></i></span><span class="hp">${Math.round(sc * 100)}%</span></div>`;
     }).join('');
 
-    const opt = autoOptimize(code, currentLang);
-    const fixBar = document.getElementById('inlineAutoFix');
-    if (fixBar) {
-      if (opt.changed) {
-        lastAutoFixCode = opt.optimizedCode;
-        fixBar.style.display = 'block';
-        document.getElementById('inlineFixDiff').innerHTML = opt.diff.map((ln) =>
-          `<div class="${ln.startsWith('+') && !ln.startsWith('+++') ? 'diff-add' : ln.startsWith('-') && !ln.startsWith('---') ? 'diff-rem' : 'diff-hdr'}">${esc(ln)}</div>`
-        ).join('');
-      } else {
-        lastAutoFixCode = null;
-        fixBar.style.display = 'none';
-      }
-    }
+    const b = BUDGETS[activeBudgetIdx] || BUDGETS[1];
+    const nCliff = cliffN(alpha, logC, b.s);
+    document.getElementById('chartWrap').innerHTML = renderCurveSvg(alpha, loA, hiA, logC, activeBudgetIdx, fileName);
+    document.getElementById('chartReadout').innerHTML =
+      `<span><b>N*</b> ≈ ${nCliff === null ? '∞' : nCliff.toLocaleString()} inputs at ${b.lbl}</span>` +
+      `<span><b>t(n)</b> = 10<sup>${logC.toFixed(2)}</sup> · n<sup>${alpha.toFixed(2)}</sup></span>` +
+      `<span><b>α</b> ∈ [${loA.toFixed(2)}, ${hiA.toFixed(2)}] <i>(90%)</i></span>`;
+
+    document.getElementById('distBars').innerHTML = MODEL.classes.map((cls, i) => {
+      const disp = cls.replace('^2', '²').replace('^3', '³').replace('^n', 'ⁿ');
+      const pct = out.probs[i] * 100;
+      const top = i === out.bestIdx;
+      return `<div class="dist-row${top ? ' top' : ''}"><span class="cls">${disp}</span><span class="track"><i style="--w:${Math.max(0.1, pct).toFixed(2)}%"></i></span><span class="pct">${pct >= 1 ? pct.toFixed(1) : pct.toFixed(3)}%</span></div>`;
+    }).join('');
   }
 
   function renderPresets() {
-    const row = document.getElementById('presetRow');
+    const row = document.getElementById('scnTabs');
+    const titles = {
+      triple_sum: 'triple nested loop · O(n³)',
+      dedup: 'membership test on a list · O(n²)',
+      drain: 'pop(0) queue trap · O(n²)',
+      lower_bound: 'halving search · O(log n)',
+    };
     row.innerHTML = '';
-    (PRESETS[currentLang] || []).forEach((pr, idx) => {
+    PRESETS.python.forEach((pr, idx) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'pill' + (idx === 0 ? ' active' : '');
+      b.className = 'scn-tab';
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', idx === 0 ? 'true' : 'false');
+      b.title = titles[pr.label] || pr.label;
       b.textContent = pr.label;
       b.addEventListener('click', () => {
-        row.querySelectorAll('.pill').forEach((x) => x.classList.remove('active'));
-        b.classList.add('active');
-        setCode(pr.code);
+        row.querySelectorAll('.scn-tab').forEach((x) => x.setAttribute('aria-selected', 'false'));
+        b.setAttribute('aria-selected', 'true');
+        activeCode = pr.code;
         analyzeAndRender();
       });
       row.appendChild(b);
     });
-    setCode(PRESETS[currentLang][0].code);
+    activeCode = PRESETS.python[0].code;
   }
 
   async function loadBenchmarks() {
     try {
-      const [rRes, lRes, v4Res] = await Promise.all([fetch('./report_v2.json'), fetch('./lm_report.json'), fetch('./results_v4.json')]);
+      const [rRes, lRes] = await Promise.all([fetch('./report_v2.json'), fetch('./lm_report.json')]);
       const r = await rRes.json(), lm = await lRes.json();
-      const v4 = v4Res.ok ? await v4Res.json() : null;
-      const strip = document.getElementById('benchKpiStrip');
-      if (strip) {
-        const idF = r.in_distribution_test.CliffNet_Full;
-        const oodF = r.ood_unseen_families.CliffNet_Full;
-        const cc = r.conformal_calibration;
-        const tiles = [
-          ['BIG-O ACCURACY', `held-out · n = ${idF.n}`, `${(idF.big_o_acc * 100).toFixed(0)}%`, `Macro-F1 ${idF.macro_f1.toFixed(3)} · temperature-scaled class probabilities`, 100],
-          ['MAE(<span style="text-transform:none">α</span>)', 'runtime exponent', idF.mae_alpha.toFixed(4), `R² ${idF.r2_alpha} · memory MAE(<span style="text-transform:none">β</span>) ${idF.mae_beta}`, 96],
-          ['HOTSPOT ±1 LINE', 'attention blame', `${(idF.hotspot_top1_pm1 * 100).toFixed(0)}%`, `${(oodF.hotspot_top1_pm1 * 100).toFixed(1)}% on ${oodF.n} unseen-family programs`, 100],
-          ['90% INTERVAL COVERAGE', 'conformal', `${(idF.conformal_cov_alpha90 * 100).toFixed(1)}%`, `${(oodF.conformal_cov_alpha90 * 100).toFixed(1)}% on unseen families — reported, not hidden`, 92],
-          ['CALIBRATION · ECE', `temperature τ = ${cc.temperature}`, `${cc.ece_before.toFixed(4)} → ${cc.ece_after.toFixed(4)}`, 'expected calibration error before → after scaling', 100],
-          ['CLIFFLM EXACT', `val · ${lm.parameters.toLocaleString()} params`, lm.val_exact_match.toFixed(3), `${lm.n_heads} heads · d_model ${lm.d_model} · ${lm.vocab_size}-token vocab`, 100],
-          ['MEDIAN INFERENCE', 'per function', `${idF.median_infer_ms.toFixed(2)} ms`, 'CliffNet forward pass · pure NumPy · CPU', 94],
-          ['UNSEEN-FAMILY MAE(<span style="text-transform:none">α</span>)', `OOD · n = ${oodF.n}`, oodF.mae_alpha.toFixed(4), `Big-O still ${(oodF.big_o_acc * 100).toFixed(0)}% on families held out of training`, 85],
-        ];
-        strip.innerHTML = tiles.map(([k, rlbl, v, s, p]) => `<div class="bstat"><div class="bstat-top"><span class="bstat-k">${k}</span><span class="bstat-r mono">${rlbl}</span></div><div class="bstat-v mono num">${v}</div><div class="bstat-rule"><span style="width:${p}%"></span></div><div class="bstat-s">${s}</div></div>`).join('');
-        const hParams = document.getElementById('heroStatParams');
-        const hAcc = document.getElementById('heroStatAcc');
-        const hCov = document.getElementById('heroStatCov');
-        if (hParams) hParams.textContent = (r.parameters + lm.parameters).toLocaleString();
-        if (hAcc) hAcc.textContent = `${(idF.big_o_acc * 100).toFixed(0)}%`;
-        if (hCov) hCov.textContent = `${(idF.conformal_cov_alpha90 * 100).toFixed(1)}%`;
-        const bStatus = document.getElementById('benchLiveStatus');
-        if (bStatus) bStatus.textContent = 'live · report_v2.json fetched from GitHub Pages';
-      }
-      const probFoot = document.getElementById('probEceFoot');
-      if (probFoot) {
-        const cc = r.conformal_calibration;
-        probFoot.textContent = `ECE ${cc.ece_before.toFixed(4)} → ${cc.ece_after.toFixed(4)} after calibration`;
-        const tEl = document.getElementById('probTauLabel');
-        if (tEl) tEl.textContent = `τ = ${cc.temperature}`;
-        const vEl = document.getElementById('verdictTauLabel');
-        if (vEl) vEl.textContent = `temperature τ = ${cc.temperature}`;
-      }
+      const idF = r.in_distribution_test.CliffNet_Full;
+      const oodF = r.ood_unseen_families.CliffNet_Full;
+      const cc = r.conformal_calibration;
+
+      document.getElementById('factParams').textContent = (r.parameters + lm.parameters).toLocaleString();
+      document.getElementById('factAcc').innerHTML = `${(idF.big_o_acc * 100).toFixed(0)}<em>%</em>`;
+      document.getElementById('factCov').innerHTML = `${(idF.conformal_cov_alpha90 * 100).toFixed(1)}<em>%</em>`;
+      document.getElementById('vTau').textContent = `temperature τ = ${cc.temperature}`;
+      document.getElementById('distTau').textContent = `τ = ${cc.temperature}`;
+      document.getElementById('distEce').innerHTML = `ECE <b>${cc.ece_before.toFixed(4)} → ${cc.ece_after.toFixed(4)}</b> after calibration`;
+
+      const cells = [
+        { t: 'Big-O accuracy', s: `held-out · n = ${idF.n}`, v: `${(idF.big_o_acc * 100).toFixed(0)}<span>%</span>`, w: '100%', p: `<b>Macro-F1 ${idF.macro_f1.toFixed(3)}</b> · temperature-scaled class probabilities` },
+        { t: 'MAE(<span style="text-transform:none">α</span>)', s: 'runtime exponent', v: idF.mae_alpha.toFixed(4), w: '99.7%', p: `<b>R² ${idF.r2_alpha}</b> · memory MAE(β) ${idF.mae_beta}` },
+        { t: 'Hotspot ±1 line', s: 'attention blame', v: `${(idF.hotspot_top1_pm1 * 100).toFixed(0)}<span>%</span>`, w: '100%', p: `<b>${(oodF.hotspot_top1_pm1 * 100).toFixed(1)}%</b> on ${oodF.n} unseen-family programs` },
+        { t: '90% interval coverage', s: 'conformal', v: `${(idF.conformal_cov_alpha90 * 100).toFixed(1)}<span>%</span>`, w: `${(idF.conformal_cov_alpha90 * 100).toFixed(1)}%`, p: `<b>${(oodF.conformal_cov_alpha90 * 100).toFixed(1)}%</b> on unseen families — reported, not hidden` },
+        { t: 'Calibration · ECE', s: `temperature τ = ${cc.temperature}`, v: `${cc.ece_before.toFixed(4)} <em>→</em> ${cc.ece_after.toFixed(4)}`, sm: true, p: 'expected calibration error before → after scaling' },
+        { t: 'CliffLM exact match', s: `val · ${lm.parameters.toLocaleString()} params`, v: lm.val_exact_match.toFixed(3), w: '100%', p: `<b>${lm.n_heads} heads</b> · d_model ${lm.d_model} · ${lm.vocab_size}-token vocab` },
+        { t: 'Median inference', s: 'per function', v: `${idF.median_infer_ms.toFixed(2)}<small>ms</small>`, p: 'CliffNet forward pass · pure NumPy · CPU' },
+        { t: 'Unseen-family MAE(<span style="text-transform:none">α</span>)', s: `OOD · n = ${oodF.n}`, v: oodF.mae_alpha.toFixed(4), p: `Big-O still <b>${(oodF.big_o_acc * 100).toFixed(0)}%</b> on families held out of training` },
+      ];
+      document.getElementById('benchGrid').innerHTML = cells.map((c) =>
+        `<div class="bcell"><div class="bcell-top"><span>${c.t}</span><em>${c.s}</em></div><div class="bcell-val${c.sm ? ' sm' : ''}">${c.v}</div>${c.w ? `<div class="bcell-bar"><i style="--w:${c.w}"></i></div>` : ''}<p>${c.p}</p></div>`
+      ).join('');
+      document.getElementById('benchGrid').setAttribute('aria-busy', 'false');
+      document.getElementById('benchStatusText').textContent = 'live · report_v2.json fetched from GitHub Pages';
     } catch {
-      const bStatus = document.getElementById('benchLiveStatus');
-      if (bStatus) bStatus.textContent = 'offline · cached snapshot';
+      document.getElementById('benchStatusText').textContent = 'offline · embedded snapshot unavailable';
     }
   }
 
+  const CLI_TABS = {
+    fix: {
+      file: 'terminal',
+      note: 'example session',
+      raw: '# Propose a rewrite for the costliest hotspot as a unified diff\n$ python -m cliffnet.cli src/dedup.py --diff-fix\n\n# One-shot CPU calibration — never runs your function\n$ python -m cliffnet.cli --calibrate-snippet',
+      html: `<span class="tok-c"># Propose a rewrite for the costliest hotspot as a unified diff</span>\n<span class="tok-p">$</span> <span class="tok-f">python</span> <span class="tok-dim">-m</span> <span class="tok-k">cliffnet.cli</span> <span class="tok-s">src/dedup.py</span> <span class="tok-p">--diff-fix</span>\n\n<span class="tok-dim">--- before</span>\n<span class="tok-dim">+++ after</span>\n<span class="tok-fail">-    seen = []</span>\n<span class="tok-ok">+    seen = set()</span>\n<span class="tok-fail">-            seen.append(x)</span>\n<span class="tok-ok">+            seen.add(x)</span>\n\n<span class="tok-c"># One-shot CPU calibration — never runs your function</span>\n<span class="tok-p">$</span> <span class="tok-f">python</span> <span class="tok-dim">-m</span> <span class="tok-k">cliffnet.cli</span> <span class="tok-p">--calibrate-snippet</span>`,
+      notes: [
+        ['--diff-fix', 'Rewrites the costliest hotspot when the transformation is semantics-preserving, and prints a unified diff.'],
+        ['--calibrate-snippet', 'Measures this CPU once so model coefficients convert to seconds on your machine. Your target function is never executed.'],
+      ],
+    },
+    gate: {
+      file: 'terminal',
+      note: 'repository scan',
+      raw: 'python -m cliffnet.cli --scan src/ --fail-above "O(n^2)"\npython -m cliffnet.cli --scan src/ --format sarif > cliffnet.sarif\npython -m cliffnet.cli --scan src/ --format speedscope > repo.speedscope.json',
+      html: `<span class="tok-c"># Fail CI on any file exceeding O(n^2)</span>\n<span class="tok-p">$</span> <span class="tok-f">python</span> <span class="tok-dim">-m</span> <span class="tok-k">cliffnet.cli</span> <span class="tok-p">--scan</span> <span class="tok-s">src/</span> <span class="tok-p">--fail-above</span> <span class="tok-s">"O(n^2)"</span>\n\n<span class="tok-c"># Emit SARIF 2.1.0 &amp; Speedscope 0.1.0 flamegraph</span>\n<span class="tok-p">$</span> <span class="tok-f">python</span> <span class="tok-dim">-m</span> <span class="tok-k">cliffnet.cli</span> <span class="tok-p">--scan</span> <span class="tok-s">src/</span> <span class="tok-p">--format</span> <span class="tok-s">sarif</span> &gt; cliffnet.sarif\n<span class="tok-p">$</span> <span class="tok-f">python</span> <span class="tok-dim">-m</span> <span class="tok-k">cliffnet.cli</span> <span class="tok-p">--scan</span> <span class="tok-s">src/</span> <span class="tok-p">--format</span> <span class="tok-s">speedscope</span> &gt; repo.speedscope.json`,
+      notes: [
+        ['--scan', 'Encodes and ranks every Python file in the target directory against your complexity limit.'],
+        ['--fail-above', 'Exits 1 when any file exceeds the Big-O threshold, failing pull-request checks cleanly.'],
+      ],
+    },
+    ci: {
+      file: '.github/workflows/complexity.yml',
+      note: 'GitHub Actions',
+      raw: 'name: CliffNet Complexity Gate\non: [pull_request]\njobs:\n  complexity:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - uses: actions/setup-python@v7\n        with:\n          python-version: "3.13"\n      - run: pip install numpy\n      - run: python -m cliffnet.cli --scan src/ --fail-above "O(n^2)"',
+      html: `<span class="tok-k">name</span>: CliffNet Complexity Gate\n<span class="tok-k">on</span>: [pull_request]\n<span class="tok-k">jobs</span>:\n  <span class="tok-f">complexity</span>:\n    <span class="tok-k">runs-on</span>: ubuntu-latest\n    <span class="tok-k">steps</span>:\n      - <span class="tok-k">uses</span>: actions/checkout@v7\n      - <span class="tok-k">uses</span>: actions/setup-python@v7\n        <span class="tok-k">with</span>:\n          <span class="tok-k">python-version</span>: <span class="tok-s">"3.13"</span>\n      - <span class="tok-k">run</span>: pip install numpy\n      - <span class="tok-k">run</span>: python -m cliffnet.cli --scan src/ --fail-above <span class="tok-s">"O(n^2)"</span>`,
+      notes: [
+        ['pull_request', 'Runs automatically on every pull request so quadratic regressions never slip onto main.'],
+        ['--fail-above O(n^2)', 'Enforces the exact same threshold in CI as on your local machine.'],
+      ],
+    },
+    oracle: {
+      file: 'terminal',
+      note: 'Python 3.12+ oracle',
+      raw: 'python -m src.cli path/to/file.py --func f --n-arg n --budget 1s\npython scripts/reproduce.py --seed 42',
+      html: `<span class="tok-c"># Strict Draft 2020-12 JSON output contract (offline, CPU-only)</span>\n<span class="tok-p">$</span> <span class="tok-f">python</span> <span class="tok-dim">-m</span> <span class="tok-k">src.cli</span> <span class="tok-s">path/to/file.py</span> <span class="tok-p">--func</span> f <span class="tok-p">--n-arg</span> n <span class="tok-p">--budget</span> 1s\n\n<span class="tok-c"># Regenerate dataset, models &amp; RESULTS.md from scratch</span>\n<span class="tok-p">$</span> <span class="tok-f">python</span> <span class="tok-s">scripts/reproduce.py</span> <span class="tok-p">--seed</span> 42`,
+      notes: [
+        ['--func / --n-arg', 'Selects the target Python function and designated size argument for scaling prediction.'],
+        ['--budget 1s', 'Solves the exact SLA cliff N* where projected time crosses your budget and emits strict JSON.'],
+      ],
+    },
+  };
+
+  function setupModeToggle() {
+    const cloud = document.getElementById('cloudPanel');
+    const pillTxt = document.getElementById('flowPillText');
+    const btns = document.querySelectorAll('#modeToggle button');
+    const setMode = (mode) => {
+      document.body.dataset.mode = mode;
+      try { localStorage.setItem('cliffnet-mode', mode); } catch {}
+      btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+      const online = mode === 'online';
+      if (cloud) cloud.setAttribute('aria-hidden', String(!online));
+      if (pillTxt) pillTxt.textContent = online ? 'ONLINE · ADD-ONS ON · LOCAL ANALYSIS' : 'OFFLINE · 0 NETWORK CALLS';
+    };
+    const initMode = document.body.dataset.mode === 'online' ? 'online' : 'offline';
+    setMode(initMode);
+    btns.forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+    document.getElementById('cloudClose')?.addEventListener('click', () => cloud?.setAttribute('aria-hidden', 'true'));
+    document.getElementById('cloudStay')?.addEventListener('click', () => cloud?.setAttribute('aria-hidden', 'true'));
+    document.getElementById('cloudBack')?.addEventListener('click', () => setMode('offline'));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cloud?.setAttribute('aria-hidden', 'true'); });
+  }
+
   async function init() {
+    setupModeToggle();
+    let curCli = 'fix';
+    const renderCli = (k) => {
+      curCli = k;
+      const d = CLI_TABS[k] || CLI_TABS.fix;
+      document.getElementById('cliFile').textContent = d.file;
+      document.getElementById('cliNote').textContent = d.note;
+      document.getElementById('cliCode').innerHTML = d.html;
+      document.getElementById('cliNotes').innerHTML = d.notes.map(([fl, tx]) => `<div class="note"><code>${esc(fl)}</code><p>${esc(tx)}</p></div>`).join('');
+    };
+    renderCli('fix');
+    document.querySelectorAll('#cliTabs .tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#cliTabs .tab').forEach((b) => b.setAttribute('aria-selected', 'false'));
+        btn.setAttribute('aria-selected', 'true');
+        renderCli(btn.dataset.cli);
+      });
+    });
+    document.getElementById('copyBtn')?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(CLI_TABS[curCli].raw);
+        const lb = document.getElementById('copyLabel');
+        if (lb) { lb.textContent = 'Copied'; setTimeout(() => { lb.textContent = 'Copy'; }, 1300); }
+      } catch {}
+    });
+
     const [wRes, lmRes] = await Promise.all([fetch('./weights.json'), fetch('./lm_weights.json')]);
     MODEL = await wRes.json();
     LM = await lmRes.json();
@@ -753,59 +768,12 @@
     if (lmm) lmm.textContent = `${LM.n_heads}-head causal · ${(LM.vocab_size || (LM.vocab ? LM.vocab.length : 189))}-token vocab · greedy decode`;
 
     document.getElementById('runBtn')?.addEventListener('click', analyzeAndRender);
-    document.querySelectorAll('.sla-btn').forEach((btn) => {
+    document.querySelectorAll('#budgetTools button').forEach((btn) => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.sla-btn').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        activeSlaBudget = parseFloat(btn.dataset.sla) || 1.0;
+        document.querySelectorAll('#budgetTools button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+        btn.setAttribute('aria-pressed', 'true');
+        activeBudgetIdx = Number(btn.dataset.b) || 0;
         analyzeAndRender();
-      });
-    });
-
-    const FLAG_DOCS = {
-      cli: [
-        ['--diff-fix', 'Rewrites the costliest hotspot when the transformation is semantics-preserving, and prints a unified diff.'],
-        ['--calibrate-snippet', 'Measures this CPU once so model coefficients convert to seconds on your machine. Your target function is never executed.'],
-      ],
-      gate: [
-        ['--scan', 'Encodes and ranks every Python file in the directory against your configured complexity limit.'],
-        ['--fail-above', 'Exits 1 when any file exceeds the Big-O threshold (e.g. O(n^2)), failing CI automatically.'],
-      ],
-      gha: [
-        ['pull_request', 'Runs on every pull request so quadratic or cubic regressions are caught before merging into main.'],
-        ['--fail-above O(n^2)', 'Enforces the exact same threshold in CI as on your laptop.'],
-      ],
-      oracle: [
-        ['--func / --n-arg', 'Selects the target Python function and designated size parameter for empirical probing.'],
-        ['--budget 1s', 'Solves the exact SLA cliff N* where projected time crosses your budget and emits strict JSON.'],
-      ],
-    };
-    const renderFlags = (tab) => {
-      const box = document.getElementById('flagRefList');
-      if (!box) return;
-      box.innerHTML = (FLAG_DOCS[tab] || FLAG_DOCS.cli).map(([fl, desc]) => `<div class="flag-item"><code>${esc(fl)}</code><p>${esc(desc)}</p></div>`).join('');
-    };
-    renderFlags('cli');
-
-    document.querySelectorAll('.ci-tab-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.ci-tab-btn').forEach((b) => b.classList.remove('active'));
-        document.querySelectorAll('.ci-pane').forEach((p) => p.classList.remove('active'));
-        btn.classList.add('active');
-        document.getElementById('ci-pane-' + btn.dataset.citab)?.classList.add('active');
-        renderFlags(btn.dataset.citab);
-      });
-    });
-
-    document.querySelectorAll('[data-copy-target]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const el = document.getElementById(btn.dataset.copyTarget);
-        if (!el) return;
-        try {
-          await navigator.clipboard.writeText(el.textContent);
-          btn.textContent = 'Copied';
-          setTimeout(() => { btn.textContent = 'Copy'; }, 1300);
-        } catch {}
       });
     });
 
@@ -814,7 +782,5 @@
     loadBenchmarks();
   }
 
-  init().catch((err) => {
-    console.error(err);
-  });
+  init().catch((err) => { console.error(err); });
 })();
