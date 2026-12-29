@@ -6,15 +6,21 @@
     document.documentElement.setAttribute('data-mode', mode);
     const sw = document.getElementById('modeSwitch');
     const lbl = document.getElementById('heroEyebrow');
+    const netBadge = document.getElementById('consoleNetBadge');
     const drawer = document.getElementById('cloudDrawer');
     if (sw) {
       sw.setAttribute('aria-checked', String(online));
       sw.classList.toggle('is-online', online);
     }
     if (lbl) {
-      lbl.textContent = online
-        ? 'ONLINE PREVIEW · OPTIONAL CLOUD FEATURES ENABLED'
-        : '100% OFFLINE · ZERO SERVER · ZERO API KEYS';
+      lbl.innerHTML = online
+        ? '<strong>Online Preview</strong> / optional cloud features enabled / inference stays local'
+        : '<strong>CliffNet v2.0 + CliffLM v1.0</strong> / pure-NumPy / no server / no API key';
+    }
+    if (netBadge) {
+      netBadge.textContent = online
+        ? 'ONLINE PREVIEW · LOCAL INFERENCE'
+        : 'OFFLINE · 0 NETWORK CALLS';
     }
     if (drawer) {
       drawer.classList.toggle('open', online);

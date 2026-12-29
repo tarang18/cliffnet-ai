@@ -489,51 +489,54 @@
     return s.replace(/\x00T(\d+)\x00/g, (_, idx) => tokens[Number(idx)] || '');
   }
 
-  function renderCurveSvg(alpha, loA, hiA, logC) {
-    const W = 620, H = 250, padL = 58, padR = 44, padT = 22, padB = 34;
-    const logNs = [1, 1.4, 1.8, 2.2, 2.6, 3, 3.4, 3.8, 4.2, 4.6, 5];
-    const yMin = -3, yMax = 4;
-    const xP = (lx) => padL + ((lx - 1) / 4) * (W - padL - padR);
+  let activeSlaBudget = 1.0;
+
+  function renderCurveSvg(alpha, loA, hiA, logC, budgetS) {
+    const bS = Number.isFinite(budgetS) ? budgetS : activeSlaBudget;
+    const bLbl = bS === 0.1 ? '100 ms' : bS === 10.0 ? '10 s' : '1 s';
+    const bLog = Math.log10(bS);
+    const W = 620, H = 250, padL = 56, padR = 30, padT = 22, padB = 38;
+    const logNs = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7];
+    const yMin = -6, yMax = 2;
+    const xP = (lx) => padL + ((lx - 1) / 6) * (W - padL - padR);
     const yP = (ly) => H - padB - ((Math.max(yMin, Math.min(yMax, ly)) - yMin) / (yMax - yMin)) * (H - padT - padB);
     const upper = logNs.map((lx) => `${xP(lx).toFixed(1)},${yP(logC + hiA * lx).toFixed(1)}`);
     const lower = [...logNs].reverse().map((lx) => `${xP(lx).toFixed(1)},${yP(logC + loA * lx).toFixed(1)}`);
     const mid = logNs.map((lx) => `${xP(lx).toFixed(1)},${yP(logC + alpha * lx).toFixed(1)}`).join(' ');
-    const n1s = cliffN(alpha, logC, 1.0);
-    const lxCliff = n1s !== null ? Math.log10(Math.max(1, n1s)) : null;
-    const showCliff = lxCliff !== null && lxCliff >= 1.0 && lxCliff <= 5.0;
+    const nCliff = cliffN(alpha, logC, bS);
+    const lxCliff = nCliff !== null ? Math.log10(Math.max(1, nCliff)) : null;
+    const showCliff = lxCliff !== null && lxCliff >= 1.0 && lxCliff <= 7.0;
     const cx = showCliff ? xP(lxCliff) : 0;
-    const cy = yP(0);
-    const yTicks = [[-2, '10 ms'], [-1, '100 ms'], [0, '1 s SLA'], [1, '10 s'], [3, '17 min']];
+    const cy = yP(bLog);
+    const yTicks = [[-6, '1 µs'], [-4, '100 µs'], [-2, '10 ms'], [0, '1 s'], [2, '100 s']];
     const gridH = yTicks.map(([v, lbl]) => {
       const yy = yP(v).toFixed(1);
-      const isSla = v === 0;
-      const isWarn = v === -1;
-      return `<line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="${isSla ? '#fb7185' : isWarn ? '#f59e0b' : 'rgba(148,163,184,0.12)'}" stroke-width="${isSla ? 1.4 : 1}" ${isSla || isWarn ? 'stroke-dasharray="5 5"' : ''}/>
-        <text x="${padL - 8}" y="${(yP(v) + 3.5).toFixed(1)}" text-anchor="end" fill="${isSla ? '#fb7185' : isWarn ? '#f59e0b' : '#7c8ea6'}" font-size="10" font-family="JetBrains Mono,monospace">${lbl}</text>`;
+      return `<line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="rgba(255,255,255,0.06)"/>
+        <text x="${padL - 8}" y="${(yP(v) + 3.5).toFixed(1)}" text-anchor="end" fill="#6b7a8c" font-size="9.5" font-family="JetBrains Mono,monospace">${lbl}</text>`;
     }).join('');
-    const gridV = [1, 2, 3, 4, 5].map((lx) => {
+    const xTicks = [[1, '10'], [2, '100'], [3, '1K'], [4, '10K'], [5, '100K'], [6, '1M'], [7, '10M']];
+    const gridV = xTicks.map(([lx, lbl]) => {
       const xx = xP(lx).toFixed(1);
-      return `<line x1="${xx}" y1="${padT}" x2="${xx}" y2="${H - padB}" stroke="rgba(148,163,184,0.09)"/>
-        <text x="${xx}" y="${H - 12}" text-anchor="middle" fill="#7c8ea6" font-size="10" font-family="JetBrains Mono,monospace">10^${lx}</text>`;
+      return `<line x1="${xx}" y1="${padT}" x2="${xx}" y2="${H - padB}" stroke="rgba(255,255,255,0.045)"/>
+        <text x="${xx}" y="${H - 18}" text-anchor="middle" fill="#6b7a8c" font-size="9.5" font-family="JetBrains Mono,monospace">${lbl}</text>`;
     }).join('');
+    const budLine = `<line x1="${padL}" y1="${cy.toFixed(1)}" x2="${W - padR}" y2="${cy.toFixed(1)}" stroke="#f87171" stroke-width="1.2" stroke-dasharray="4 4" stroke-opacity="0.85"/>
+      <text x="${padL + 6}" y="${(cy - 6).toFixed(1)}" fill="#f87171" font-size="9.5" font-family="JetBrains Mono,monospace">timeout budget · ${bLbl}</text>`;
     const cliffMarker = showCliff
-      ? `<line x1="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${H - padB}" stroke="#fb7185" stroke-dasharray="3 4" stroke-opacity="0.75"/>
-         <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="12" fill="rgba(251,113,133,0.22)" class="cliff-pulse"/>
-         <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5.5" fill="#fb7185" stroke="#07090d" stroke-width="2"/>
-         <g transform="translate(${Math.min(W - 140, Math.max(padL + 6, cx - 50)).toFixed(1)}, ${(cy - 30).toFixed(1)})">
-           <rect width="108" height="22" rx="6" fill="#2a0f18" stroke="#fb7185" stroke-opacity="0.7"/>
-           <text x="54" y="14.5" text-anchor="middle" fill="#fda4af" font-size="10" font-weight="700" font-family="JetBrains Mono,monospace">CLIFF N*=${fmtN(n1s)}</text>
-         </g>`
-      : (n1s !== null && lxCliff > 5.0
-          ? `<text x="${W - padR}" y="${padT + 2}" text-anchor="end" fill="#34d399" font-size="10" font-family="JetBrains Mono,monospace">1s CLIFF N* ≈ ${fmtN(n1s)} (beyond 10⁵)</text>`
-          : '');
+      ? `<line x1="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${H - padB}" stroke="#f87171" stroke-dasharray="3 3" stroke-opacity="0.65"/>
+         <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="10" fill="rgba(248,113,113,0.22)" class="cliff-pulse"/>
+         <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.5" fill="#f87171" stroke="#070a0d" stroke-width="1.8"/>
+         <rect x="${Math.min(W - padR - 92, cx + 10).toFixed(1)}" y="${(cy - 24).toFixed(1)}" width="88" height="19" rx="4" fill="#070a0d" fill-opacity="0.88" stroke="#f87171" stroke-opacity="0.5"/>
+         <text x="${(Math.min(W - padR - 92, cx + 10) + 44).toFixed(1)}" y="${(cy - 11.5).toFixed(1)}" text-anchor="middle" fill="#fda4af" font-size="10" font-weight="700" font-family="JetBrains Mono,monospace">N* ≈ ${fmtN(nCliff)}</text>
+         <text x="${Math.min(W - padR - 4, cx + 10).toFixed(1)}" y="${(cy + 14).toFixed(1)}" text-anchor="${cx > W - 130 ? 'end' : 'start'}" fill="#94a3b8" font-size="9" font-family="JetBrains Mono,monospace">timeout cliff</text>`
+      : '';
     return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Log-log runtime scaling curve">
-      ${gridH}${gridV}
+      <text x="10" y="${padT - 8}" fill="#6b7a8c" font-size="8.5" font-family="JetBrains Mono,monospace">TIME</text>
+      ${gridH}${gridV}${budLine}
       <polygon points="${upper.concat(lower).join(' ')}" fill="var(--accent-soft)"/>
-      <polyline points="${mid}" fill="none" stroke="var(--accent)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <polyline points="${mid}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
       ${cliffMarker}
-      <text x="${W - 4}" y="${H - 12}" text-anchor="end" fill="#7c8ea6" font-size="9.5" font-family="JetBrains Mono,monospace">N →</text>
-      <text x="${padL}" y="${padT - 7}" fill="var(--accent)" font-size="9.5" font-weight="700" font-family="JetBrains Mono,monospace">Predicted runtime + 90% conformal band</text>
+      <text x="${W - padR}" y="${H - 4}" text-anchor="end" fill="#6b7a8c" font-size="8.5" font-family="JetBrains Mono,monospace">INPUT SIZE N →</text>
     </svg>`;
   }
 
@@ -576,6 +579,13 @@
 
     // CliffLM causal Transformer generation
     const promptToks = buildLmPrompt({ ...out, alpha }, ext.hints, ext.hasMemo, ext.hasHalvingAny, risk);
+    const tapeEl = document.getElementById('lmTokenTape');
+    if (tapeEl) {
+      tapeEl.innerHTML = promptToks.map((tk) => {
+        const hi = tk.startsWith('CLS_') || tk.startsWith('TRAP_') || tk.startsWith('RISK_');
+        return `<span class="tok-chip${hi ? ' tok-hi' : ''}">${esc(tk)}</span>`;
+      }).join('');
+    }
     const genToks = lmGenerate(promptToks, 44);
     const dt = performance.now() - t0;
 
@@ -620,7 +630,33 @@
       { label: '100 ms SLA', s: 0.1 }, { label: '1 sec SLA', s: 1.0 }, { label: '10 sec SLA', s: 10.0 }
     ].map(({ label, s }) => `<div class="cliff"><div class="sla">${label}</div><div class="nval mono">${fmtN(cliffN(alpha, logC, s))}</div><div class="band">safe: ${fmtN(cliffN(hiA, logC, s))}</div></div>`).join('');
 
-    document.getElementById('chartBox').innerHTML = renderCurveSvg(alpha, loA, hiA, logC);
+    const slaLbl = activeSlaBudget === 0.1 ? '100 ms' : activeSlaBudget === 10.0 ? '10 s' : '1 s';
+    const slaN = cliffN(alpha, logC, activeSlaBudget);
+    const formulaEl = document.getElementById('curveFormula');
+    if (formulaEl) {
+      formulaEl.innerHTML = `<span><strong>N* ≈ ${slaN === null ? '∞' : slaN.toLocaleString()}</strong> inputs at ${slaLbl}</span>` +
+        `<span style="color:var(--accent)">t(n) = 10<sup>${logC.toFixed(2)}</sup> · n<sup>${alpha.toFixed(2)}</sup></span>` +
+        `<span>α ∈ [${loA.toFixed(2)}, ${hiA.toFixed(2)}] (90%)</span>`;
+    }
+    document.getElementById('chartBox').innerHTML = renderCurveSvg(alpha, loA, hiA, logC, activeSlaBudget);
+
+    const hintInline = document.getElementById('verdictHint');
+    if (hintInline) {
+      if (ext.hints.length > 0) {
+        hintInline.textContent = `L${ext.hints[0].line}: ${ext.hints[0].message}`;
+        hintInline.style.display = 'flex';
+      } else {
+        hintInline.textContent = `No hidden quadratic or exponential trap detected in this snippet.`;
+        hintInline.style.display = 'flex';
+      }
+    }
+
+    const srcMeta = document.getElementById('sourceFileMeta');
+    if (srcMeta) {
+      const nLines = code.split('\n').length;
+      const fnM = code.match(/(?:def|function)\s+([a-zA-Z_]\w*)/);
+      srcMeta.textContent = `SOURCE · ${(fnM ? fnM[1] : currentLang).toUpperCase()}.${currentLang === 'python' ? 'PY' : currentLang === 'js' ? 'JS' : currentLang === 'java' ? 'JAVA' : 'CPP'} · ${nLines} lines`;
+    }
 
     const sm = computeStaticMetrics(code);
     document.getElementById('staticMetrics').innerHTML = [
@@ -640,24 +676,30 @@
       try { window.__CLIFFNET_ON_UPDATE__(window.__CLIFFNET_LAST__); } catch (e) { console.error(e); }
     }
 
-    document.getElementById('probBars').innerHTML = MODEL.classes.map((cls, i) => `
-      <div class="bar-row">
-        <span class="mono" style="font-weight:${i === out.bestIdx ? 800 : 500};color:${i === out.bestIdx ? 'var(--lime)' : 'var(--muted)'}">${cls}</span>
-        <div class="bar-track"><div class="bar-fill" style="width:${Math.max(1, out.probs[i] * 100).toFixed(1)}%"></div></div>
-        <span class="mono" style="text-align:right;color:var(--muted)">${(out.probs[i] * 100).toFixed(1)}%</span>
-      </div>`).join('');
+    document.getElementById('probBars').innerHTML = MODEL.classes.map((cls, i) => {
+      const disp = cls.replace('^2', '²').replace('^3', '³').replace('^n', 'ⁿ');
+      const pct = out.probs[i] * 100;
+      const win = i === out.bestIdx;
+      return `<div class="bar-row">
+        <span class="mono" style="font-weight:${win ? 800 : 500};color:${win ? 'var(--ink)' : 'var(--muted)'}">${disp}</span>
+        <div class="bar-track"><div class="bar-fill${win ? ' win' : ''}" style="width:${Math.max(1, pct).toFixed(1)}%"></div></div>
+        <span class="mono num" style="text-align:right;font-weight:${win ? 800 : 500};color:${win ? 'var(--accent)' : 'var(--muted)'}">${pct >= 1 ? pct.toFixed(1) : pct.toFixed(3)}%</span>
+      </div>`;
+    }).join('');
 
     const ls = {};
     ext.lineNos.forEach((ln, i) => { ls[ln] = (ls[ln] || 0) + out.attn[i]; });
     const maxS = Math.max(0.01, ...Object.values(ls));
     document.getElementById('heatView').innerHTML = code.split('\n').map((txt, idx) => {
-      const ln = idx + 1, sc = ls[ln] || 0, ratio = sc / maxS, a = Math.min(0.32, ratio * 0.32);
+      const ln = idx + 1, sc = ls[ln] || 0, ratio = sc / maxS, barW = Math.round(ratio * 100);
       const hot = ratio >= 0.72 && sc > 0.05;
-      const bg = hot ? `rgba(251,113,133,${(a * 0.9).toFixed(3)})` : `rgba(var(--accent-rgb),${a.toFixed(3)})`;
-      const edge = hot ? 'border-left:2.5px solid #fb7185;' : sc > 0.05 ? 'border-left:2.5px solid rgba(var(--accent-rgb),0.55);' : 'border-left:2.5px solid transparent;';
+      const bg = hot ? `rgba(var(--accent-rgb),0.16)` : (sc > 0.04 ? `rgba(var(--accent-rgb),${(ratio * 0.1).toFixed(3)})` : 'transparent');
+      const edge = hot ? 'border-left:2.5px solid var(--accent);' : 'border-left:2.5px solid transparent;';
       return `<div class="heat-line" style="background:${bg};${edge}">
-        <span class="heat-ln">${ln}</span><span class="heat-pct" style="${hot ? 'color:#fda4af' : ''}">${sc > 0.005 ? (sc * 100).toFixed(1) + '%' : ''}</span>
-        <span class="heat-code">${highlightCode(txt || ' ')}</span></div>`;
+        <span class="heat-ln">${ln}</span>
+        <span class="heat-code">${highlightCode(txt || ' ')}</span>
+        <span class="heat-meter"><span class="heat-bar"><span style="width:${barW}%;background:${hot ? 'var(--accent)' : 'rgba(var(--accent-rgb),0.55)'}"></span></span><span class="heat-pct mono num" style="color:${hot ? 'var(--accent)' : 'var(--muted)'}">${Math.round(sc * 100)}%</span></span>
+      </div>`;
     }).join('');
 
     document.getElementById('hintsBox').innerHTML = ext.hints.length > 0
@@ -712,17 +754,36 @@
       const strip = document.getElementById('benchKpiStrip');
       if (strip) {
         const idF = r.in_distribution_test.CliffNet_Full;
-        const gbdt = v4 && Array.isArray(v4.rows) ? v4.rows.find((x) => x.model === 'gbdt_ast_probe') : null;
-        strip.innerHTML = [
-          ['MAE (α) · ID', idF.mae_alpha, 'CliffNet v2'],
-          ['R² (α) · ID', idF.r2_alpha, 'Fit quality'],
-          ['Big-O Acc · ID', `${(idF.big_o_acc * 100).toFixed(1)}%`, `n=${idF.n} held-out`],
-          ['Hotspot ±1 ln', `${(idF.hotspot_top1_pm1 * 100).toFixed(1)}%`, 'Attention blame'],
-          ['ECE Calib.', `${r.conformal_calibration.ece_before} → ${r.conformal_calibration.ece_after}`, `T=${r.conformal_calibration.temperature}`],
-          ['CliffLM Exact', `${(lm.val_exact_match * 100).toFixed(1)}%`, `${lm.parameters.toLocaleString()} params`],
-          ['v4 All@1', gbdt ? gbdt.all_at_1.toFixed(3) : '—', 'Unseen repos'],
-          ['v4 p95 Latency', gbdt ? `${gbdt.latency_p95_ms.toFixed(2)} ms` : '—', 'CPU-only offline'],
-        ].map(([k, v, s]) => `<div class="bstat"><div class="bstat-k">${esc(k)}</div><div class="bstat-v mono">${esc(v)}</div><div class="bstat-s">${esc(s)}</div></div>`).join('');
+        const oodF = r.ood_unseen_families.CliffNet_Full;
+        const cc = r.conformal_calibration;
+        const tiles = [
+          ['BIG-O ACCURACY', `held-out · n = ${idF.n}`, `${(idF.big_o_acc * 100).toFixed(0)}%`, `Macro-F1 ${idF.macro_f1.toFixed(3)} · temperature-scaled class probabilities`, 100],
+          ['MAE(<span style="text-transform:none">α</span>)', 'runtime exponent', idF.mae_alpha.toFixed(4), `R² ${idF.r2_alpha} · memory MAE(<span style="text-transform:none">β</span>) ${idF.mae_beta}`, 96],
+          ['HOTSPOT ±1 LINE', 'attention blame', `${(idF.hotspot_top1_pm1 * 100).toFixed(0)}%`, `${(oodF.hotspot_top1_pm1 * 100).toFixed(1)}% on ${oodF.n} unseen-family programs`, 100],
+          ['90% INTERVAL COVERAGE', 'conformal', `${(idF.conformal_cov_alpha90 * 100).toFixed(1)}%`, `${(oodF.conformal_cov_alpha90 * 100).toFixed(1)}% on unseen families — reported, not hidden`, 92],
+          ['CALIBRATION · ECE', `temperature τ = ${cc.temperature}`, `${cc.ece_before.toFixed(4)} → ${cc.ece_after.toFixed(4)}`, 'expected calibration error before → after scaling', 100],
+          ['CLIFFLM EXACT', `val · ${lm.parameters.toLocaleString()} params`, lm.val_exact_match.toFixed(3), `${lm.n_heads} heads · d_model ${lm.d_model} · ${lm.vocab_size}-token vocab`, 100],
+          ['MEDIAN INFERENCE', 'per function', `${idF.median_infer_ms.toFixed(2)} ms`, 'CliffNet forward pass · pure NumPy · CPU', 94],
+          ['UNSEEN-FAMILY MAE(<span style="text-transform:none">α</span>)', `OOD · n = ${oodF.n}`, oodF.mae_alpha.toFixed(4), `Big-O still ${(oodF.big_o_acc * 100).toFixed(0)}% on families held out of training`, 85],
+        ];
+        strip.innerHTML = tiles.map(([k, rlbl, v, s, p]) => `<div class="bstat"><div class="bstat-top"><span class="bstat-k">${k}</span><span class="bstat-r mono">${rlbl}</span></div><div class="bstat-v mono num">${v}</div><div class="bstat-rule"><span style="width:${p}%"></span></div><div class="bstat-s">${s}</div></div>`).join('');
+        const hParams = document.getElementById('heroStatParams');
+        const hAcc = document.getElementById('heroStatAcc');
+        const hCov = document.getElementById('heroStatCov');
+        if (hParams) hParams.textContent = (r.parameters + lm.parameters).toLocaleString();
+        if (hAcc) hAcc.textContent = `${(idF.big_o_acc * 100).toFixed(0)}%`;
+        if (hCov) hCov.textContent = `${(idF.conformal_cov_alpha90 * 100).toFixed(1)}%`;
+        const bStatus = document.getElementById('benchLiveStatus');
+        if (bStatus) bStatus.textContent = 'live · report_v2.json loaded';
+      }
+      const probFoot = document.getElementById('probEceFoot');
+      if (probFoot) {
+        const cc = r.conformal_calibration;
+        probFoot.textContent = `ECE ${cc.ece_before.toFixed(4)} → ${cc.ece_after.toFixed(4)} after calibration`;
+        const tEl = document.getElementById('probTauLabel');
+        if (tEl) tEl.textContent = `τ = ${cc.temperature}`;
+        const vEl = document.getElementById('verdictTauLabel');
+        if (vEl) vEl.textContent = `temperature τ = ${cc.temperature}`;
       }
       document.getElementById('benchGradBadge').textContent = `Grad Check: ${r.grad_check_max_rel_err.toExponential(2)} | LM: ${lm.grad_check_max_rel_err.toExponential(2)}`;
       const mkRows = (obj) => Object.entries(obj).map(([k, v]) => `<tr><td class="mono">${k}</td><td>${v.mae_alpha ?? '—'}</td><td>${v.r2_alpha ?? '—'}</td><td>${v.mae_beta ?? '—'}</td><td>${v.big_o_acc != null ? (v.big_o_acc * 100).toFixed(1) + '%' : '—'}</td><td>${v.hotspot_top1_pm1 != null ? (v.hotspot_top1_pm1 * 100).toFixed(1) + '%' : '—'}</td></tr>`).join('');
@@ -790,8 +851,10 @@
     LM = await lmRes.json();
     const pN = Object.values(MODEL.params).reduce((s, p) => s + (Array.isArray(p[0]) ? p.length * p[0].length : p.length), 0);
     const lN = Object.values(LM.params).reduce((s, p) => s + (Array.isArray(p[0]) ? p.length * p[0].length : p.length), 0);
-    document.getElementById('paramBadge').textContent = `CliffNet ${pN.toLocaleString()} + CliffLM ${lN.toLocaleString()} params`;
-    document.getElementById('lmMeta').textContent = `${LM.n_heads}-Head Causal Transformer · ${lN.toLocaleString()} params`;
+    const pb = document.getElementById('paramBadge');
+    if (pb) pb.textContent = `CliffNet ${pN.toLocaleString()} + CliffLM ${lN.toLocaleString()} params`;
+    const lmm = document.getElementById('lmMeta');
+    if (lmm) lmm.textContent = `${LM.n_heads}-head causal · ${(LM.vocab_size || (LM.vocab ? LM.vocab.length : 189))}-token vocab · greedy decode`;
 
     document.querySelectorAll('.lang-pill').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -816,6 +879,14 @@
       document.getElementById('calAlpha').value = '';
       document.getElementById('calLogC').value = '';
       analyzeAndRender();
+    });
+    document.querySelectorAll('.sla-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.sla-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeSlaBudget = parseFloat(btn.dataset.sla) || 1.0;
+        analyzeAndRender();
+      });
     });
 
     window.__CLIFFNET_ENGINE__ = {
@@ -850,7 +921,8 @@
   }
 
   init().catch((err) => {
-    document.getElementById('paramBadge').textContent = 'Model load error';
+    const pb = document.getElementById('paramBadge');
+    if (pb) pb.textContent = 'Model load error';
     console.error(err);
   });
 })();
