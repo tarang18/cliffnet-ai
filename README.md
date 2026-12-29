@@ -1,67 +1,61 @@
 <div align="center">
 
 <a href="https://tarang18.github.io/cliffnet-ai/">
-  <img src="assets/banner.png" alt="CliffNet AI — Offline AI that finds the cliff before code falls off it" width="100%" />
+  <img src="assets/banner.png" alt="CliffNet AI" width="100%" />
 </a>
 
 <br/>
 
-<img src="assets/logo.svg" alt="CliffNet AI Logo" width="60" height="60" />
+<img src="assets/logo.svg" alt="CliffNet AI Logo" width="56" height="56" />
 
 # CliffNet AI
 
-**Predict when any Python, JS, Java, or C++ function slows down, breaches your SLA budget (`N*`), and which exact line is guilty — 100% offline, zero API keys.**
+Offline asymptotic time/space complexity prediction, SLA budget knee (`N*`) estimation, and line-level blame for Python, JS, Java, and C++.
 
-[![Try Live Studio](https://img.shields.io/badge/▶_Try_Live_Offline_Studio-5df2a8?style=for-the-badge&logoColor=05110b)](https://tarang18.github.io/cliffnet-ai/)
-[![Repo Explorer](https://img.shields.io/badge/📊_Repo_Complexity_Explorer-22d3ee?style=for-the-badge&logoColor=080c12)](https://tarang18.github.io/cliffnet-ai/repo_report.html)
-[![Release](https://img.shields.io/badge/Release-v4.3.0-34d399?style=for-the-badge)](https://github.com/tarang18/cliffnet-ai/releases)
-
-[![GitHub Stars](https://img.shields.io/github/stars/tarang18/cliffnet-ai?style=flat-square&color=a3e635)](https://github.com/tarang18/cliffnet-ai/stargazers)
-[![GitHub Forks](https://img.shields.io/github/forks/tarang18/cliffnet-ai?style=flat-square&color=22d3ee)](https://github.com/tarang18/cliffnet-ai/network/members)
-[![License: MIT](https://img.shields.io/badge/License-MIT-a3e635?style=flat-square)](LICENSE)
+[![Live Demo](https://img.shields.io/badge/demo-tarang18.github.io-3fd994?style=flat-square&logoColor=04100a)](https://tarang18.github.io/cliffnet-ai/)
+[![Repo Report](https://img.shields.io/badge/report-repo__report.html-22d3ee?style=flat-square&logoColor=080c12)](https://tarang18.github.io/cliffnet-ai/repo_report.html)
+[![Release](https://img.shields.io/badge/release-v4.3.0-64748b?style=flat-square)](https://github.com/tarang18/cliffnet-ai/releases)
 [![CI](https://github.com/tarang18/cliffnet-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/tarang18/cliffnet-ai/actions/workflows/ci.yml)
 [![Pages](https://github.com/tarang18/cliffnet-ai/actions/workflows/pages.yml/badge.svg)](https://tarang18.github.io/cliffnet-ai/)
-[![Python 3.11+ | 3.12+ oracle](https://img.shields.io/badge/Python-3.11%2B%20%7C%203.12%2B%20oracle-22d3ee?style=flat-square)](pyproject.toml)
-[![CPU Only · Zero API Key](https://img.shields.io/badge/Inference-Offline%20CPU--Only-34d399?style=flat-square)](docs/LIMITS.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-64748b?style=flat-square)](LICENSE)
+[![Python 3.11+ | 3.12+ oracle](https://img.shields.io/badge/python-3.11%2B%20%7C%203.12%2B%20oracle-64748b?style=flat-square)](pyproject.toml)
 
-**[Live App](https://tarang18.github.io/cliffnet-ai/)** · **[Quick Start](#-quick-start)** · **[Screenshots](#-product-tour)** · **[Benchmarks](#-verified-benchmarks)** · **[VS Code Extension](vscode-cliffnet/)** · **[PR Bot](.github/workflows/cliffnet-pr-bot.yml)** · **[Limits](docs/LIMITS.md)**
+**[Live Demo](https://tarang18.github.io/cliffnet-ai/)** · **[Quick Start](#quick-start)** · **[Screenshots](#screenshots)** · **[Benchmarks](#benchmarks)** · **[VS Code Extension](vscode-cliffnet/)** · **[PR Bot](.github/workflows/cliffnet-pr-bot.yml)** · **[Limits](docs/LIMITS.md)**
 
 </div>
 
 ---
 
-## ⚡ Why Developers Use CliffNet AI
+## Overview
 
-A function passes unit tests in `0.2 ms` with 20 items — then **freezes production** at 20,000 users because of one innocent-looking `if x not in seen:` inside a loop.
+A function can pass unit tests in `0.2 ms` on 20 items and still stall production at 20,000 items because of a hidden linear scan such as `if x not in seen:` inside a loop. CliffNet AI estimates scaling behavior locally before deployment:
 
-Traditional tools either guess Big-O with no data, or force you to profile prod traffic after the outage. **CliffNet AI** stops that in one offline workflow:
-
-| What you get | How it works |
+| Output | Method |
 |---|---|
-| **Time & Space Big-O** | Empirical Python `3.12+` `sys.monitoring` (`LINE \| JUMP`) + `tracemalloc` oracle — zero wall-clock-only labels |
-| **SLA Breaking Point (`N*`)** | Tells you *exactly* when you cross `100ms`, `1s`, `10s`, or `256 MB` RAM budgets |
-| **Exact Culprit Line** | Line-level blame (`89.8%` Top-1 strict / `92.5%` loop-nest) + attention heatmap |
-| **Before → After Fix + Speedup** | Safe auto-optimizer rewrites (`list`→`set`, `pop(0)`→`deque`, `+=`→`join`, `@lru_cache`) with diff & cloud-cost delta |
-| **Strict Schema JSON + Abstention** | Draft 2020-12 contract + GBNF grammar + calibrated confidence (`abstain: true` when unsure) |
-| **Whole Ecosystem** | Browser AI Chat, CLI, Speedscope `0.1.0`, SARIF `2.1.0`, GitHub PR Bot, pre-commit, pytest, VS Code extension & optional Ollama |
+| Time & space Big-O | Python `3.12+` `sys.monitoring` (`LINE \| JUMP`) and `tracemalloc` oracle |
+| SLA breaking point (`N*`) | Estimates input size crossing `100 ms`, `1 s`, `10 s`, or `256 MB` RAM |
+| Hotspot line | Line-level blame (`89.8%` Top-1 strict, `92.5%` loop-nest) and pooling attention weights |
+| Auto-fix diffs | Pattern-based rewrites (`list` -> `set`, `pop(0)` -> `deque`, `+=` -> `join`, `@lru_cache`) |
+| Schema-validated JSON | Draft 2020-12 contract with GBNF grammar and calibrated abstention (`abstain: true`) |
+| Tooling | Browser studio, CLI, Speedscope `0.1.0`, SARIF `2.1.0`, GitHub PR bot, pre-commit, pytest, VS Code extension |
 
 ```python
-# Passes tests in 0.1 ms — crashes SLAs in production!
+# Passes small tests quickly, degrades quadratically at scale
 def dedup(items):
-    seen = []                  # <- L2: CliffNet flags O(n^2) trap
+    seen = []                  # L2: list storage causes O(n) lookup
     for x in items:
-        if x not in seen:      # <- L4: Dominant hotspot (linear scan)
+        if x not in seen:      # L4: dominant hotspot
             seen.append(x)
     return len(seen)
 ```
 ```json
 {"size_parameter":"items","time":{"class":"O(n**2)","coef_ops":0.00639,"r2":0.92},"space":{"class":"O(n)","coef_bytes":86.5,"r2":0.88},"knee":{"resource":"time","budget":"1s","n_crit":275000.0,"n_crit_bucket":"1e5-1e6"},"blame":[{"line":4,"role":"dominant","resource":"time","class":"O(n**2)","share":0.74,"confidence":0.91}],"confidence":0.83,"abstain":false}
 ```
-> Switching `seen = []` → `seen = set()` drops scaling from **`O(n^2)` → `O(n)`** (`~234×` faster projected at `N = 10,000`).
+Changing `seen = []` to `seen = set()` reduces time complexity from `O(n^2)` to `O(n)`.
 
 ---
 
-## 🖼 Product Tour
+## Screenshots
 
 <table>
   <tr>
@@ -98,12 +92,12 @@ def dedup(items):
 
 ---
 
-## 🚀 Quick Start
+## Quick Start
 
-### Option A — Use Instantly in Browser (Zero Install)
-Open **[tarang18.github.io/cliffnet-ai](https://tarang18.github.io/cliffnet-ai/)** — runs `CliffNet v2` (`7,907` params) + `CliffLM v1` (`39,933` params) completely inside your browser. Zero accounts, zero API keys, zero code sent to any server.
+### Browser (no install)
+Open **[tarang18.github.io/cliffnet-ai](https://tarang18.github.io/cliffnet-ai/)** to run `CliffNet v2` (`7,907` params) and `CliffLM v1` (`39,933` params) locally in the browser with no server or API key.
 
-### Option B — CLI & Offline Predictor
+### CLI & offline predictor
 ```bash
 git clone https://github.com/tarang18/cliffnet-ai.git
 cd cliffnet-ai
@@ -129,7 +123,7 @@ python -m src.cli path/to/file.py --func my_func --n-arg n --profile-native --pr
 python -m src.cli path/to/file.py --func my_func --n-arg n --ollama
 ```
 
-### Option C — GitHub Actions PR Bot, SARIF & Pre-Commit
+### GitHub Actions PR bot, SARIF & pre-commit
 - Copy [`.github/workflows/cliffnet-pr-bot.yml`](.github/workflows/cliffnet-pr-bot.yml) for sticky `<!-- cliffnet-ai-bot -->` PR regression tables + SARIF 2.1.0 Code Scanning inline annotations.
 - Add to `.pre-commit-config.yaml`:
 ```yaml
@@ -145,13 +139,13 @@ from src.pytest_helper import assert_complexity
 assert_complexity(my_fn, {"kind": "list_int", "size_param": "arr", "scale": "poly"}, max_time="O(n log n)")
 ```
 
-### Option D — VS Code Extension & Optional Vercel API
+### VS Code extension & optional Vercel endpoint
 - **VS Code Extension ([`vscode-cliffnet/`](vscode-cliffnet/)):** Inline Big-O CodeLens, 1s knee hover cards & culprit squiggles for Python, JS/TS, Java & C++ (zero dependencies).
 - **1-Click Vercel Hosting:** Import this repo into Vercel to serve `docs/` + `POST /api/chat` (`vercel.json` + `api/chat.js`, zero API keys required).
 
 ---
 
-## ⚔️ How CliffNet AI Compares
+## Comparison
 
 | Tool | Primary Focus | Time & Space Big-O | Budget Knee (`N*`) | Line Blame | Speedscope / Native / Threads | Longitudinal CI & PR Bot | VS Code / Browser Chat |
 |---|---|---|---|---|---|---|---|
@@ -167,9 +161,9 @@ assert_complexity(my_fn, {"kind": "list_int", "size_param": "arr", "scale": "pol
 
 ---
 
-## 📊 Verified Benchmarks
+## Benchmarks
 
-> **No fake numbers, ever.** Every number below is regenerated from one command (`python scripts/reproduce.py --seed 42`) and committed in [`results/RESULTS.md`](results/RESULTS.md).
+Every number below is regenerated with `python scripts/reproduce.py --seed 42` and recorded in [`results/RESULTS.md`](results/RESULTS.md).
 
 - **Phase 1 Hand-Adjudicated Oracle (`n = 10`):** Time **`100%`**, Space **`90%`**, Self-Consistency **`100%`**, Exact 2-Run Repeatability **`100%`**
 - **Corpus Mining:** `534` pure functions across `algorithms`, `thealgorithms`, `more_itertools`, `boltons`, stdlib & `30` adversarial seeds → `532` AST-deduped → **`395` stable (`74.2%`)** (`137` unstable explicitly logged)
@@ -221,23 +215,11 @@ tests/ tests_src/ # Full unit test suites (22+ checks across Python 3.11 & 3.14)
 
 ---
 
-## ⭐ Support, Cite & Contribute
+## Contributing, Citation & License
 
-If CliffNet AI helped you catch a slow loop before production — **please give it a ⭐ star** so more engineers discover it!
+- **Run tests:** `python -m unittest discover -s tests -q` and `python -m unittest discover -s tests_src -q`
+- **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [SECURITY.md](SECURITY.md)
+- **Known limits:** [docs/LIMITS.md](docs/LIMITS.md) | **Design decisions:** [docs/DECISIONS.md](docs/DECISIONS.md)
+- **Citation:** GitHub's "Cite this repository" button reads [`CITATION.cff`](CITATION.cff)
 
-- **Run all tests:** `python -m unittest discover -s tests -q` & `python -m unittest discover -s tests_src -q`
-- **Contribute:** See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [SECURITY.md](SECURITY.md)
-- **Known limits (plain English):** [docs/LIMITS.md](docs/LIMITS.md) · **Design decisions:** [docs/DECISIONS.md](docs/DECISIONS.md)
-- **Cite this repo:** GitHub's **"Cite this repository"** sidebar button reads [`CITATION.cff`](CITATION.cff)
-
-<div align="center">
-
-<a href="https://star-history.com/#tarang18/cliffnet-ai&Date">
-  <img src="https://api.star-history.com/svg?repos=tarang18/cliffnet-ai&type=Date" alt="Star History Chart" width="600" />
-</a>
-
-<br/><br/>
-
-**Released under the [MIT License](LICENSE) — Copyright © 2026 [tarang18](https://github.com/tarang18)**
-
-</div>
+MIT License. Copyright (c) 2026 [tarang18](https://github.com/tarang18).

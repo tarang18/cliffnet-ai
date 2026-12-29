@@ -664,22 +664,22 @@
       document.getElementById('distEce').innerHTML = `ECE <b>${cc.ece_before.toFixed(4)} → ${cc.ece_after.toFixed(4)}</b> after calibration`;
 
       const cells = [
-        { t: 'Big-O accuracy', s: `held-out · n = ${idF.n}`, v: `${(idF.big_o_acc * 100).toFixed(0)}<span>%</span>`, w: '100%', p: `<b>Macro-F1 ${idF.macro_f1.toFixed(3)}</b> · temperature-scaled class probabilities` },
+        { t: 'Big-O accuracy', s: `held-out · n = ${idF.n}`, v: `${(idF.big_o_acc * 100).toFixed(0)}<span>%</span>`, w: '100%', p: `<b>Macro-F1: ${idF.macro_f1.toFixed(3)}</b> · temperature-scaled class probabilities` },
         { t: 'MAE(<span style="text-transform:none">α</span>)', s: 'runtime exponent', v: idF.mae_alpha.toFixed(4), w: '99.7%', p: `<b>R² ${idF.r2_alpha}</b> · memory MAE(β) ${idF.mae_beta}` },
         { t: 'Hotspot ±1 line', s: 'attention blame', v: `${(idF.hotspot_top1_pm1 * 100).toFixed(0)}<span>%</span>`, w: '100%', p: `<b>${(oodF.hotspot_top1_pm1 * 100).toFixed(1)}%</b> on ${oodF.n} unseen-family programs` },
-        { t: '90% interval coverage', s: 'conformal', v: `${(idF.conformal_cov_alpha90 * 100).toFixed(1)}<span>%</span>`, w: `${(idF.conformal_cov_alpha90 * 100).toFixed(1)}%`, p: `<b>${(oodF.conformal_cov_alpha90 * 100).toFixed(1)}%</b> on unseen families — reported, not hidden` },
+        { t: '90% interval coverage', s: 'conformal', v: `${(idF.conformal_cov_alpha90 * 100).toFixed(1)}<span>%</span>`, w: `${(idF.conformal_cov_alpha90 * 100).toFixed(1)}%`, p: `<b>${(oodF.conformal_cov_alpha90 * 100).toFixed(1)}%</b> on unseen families` },
         { t: 'Calibration · ECE', s: `temperature τ = ${cc.temperature}`, v: `${cc.ece_before.toFixed(4)} <em>→</em> ${cc.ece_after.toFixed(4)}`, sm: true, p: 'expected calibration error before → after scaling' },
         { t: 'CliffLM exact match', s: `val · ${lm.parameters.toLocaleString()} params`, v: lm.val_exact_match.toFixed(3), w: '100%', p: `<b>${lm.n_heads} heads</b> · d_model ${lm.d_model} · ${lm.vocab_size}-token vocab` },
         { t: 'Median inference', s: 'per function', v: `${idF.median_infer_ms.toFixed(2)}<small>ms</small>`, p: 'CliffNet forward pass · pure NumPy · CPU' },
-        { t: 'Unseen-family MAE(<span style="text-transform:none">α</span>)', s: `OOD · n = ${oodF.n}`, v: oodF.mae_alpha.toFixed(4), p: `Big-O still <b>${(oodF.big_o_acc * 100).toFixed(0)}%</b> on families held out of training` },
+        { t: 'Unseen-family MAE(<span style="text-transform:none">α</span>)', s: `OOD · n = ${oodF.n}`, v: oodF.mae_alpha.toFixed(4), p: `Big-O accuracy: <b>${(oodF.big_o_acc * 100).toFixed(0)}%</b> on unseen families` },
       ];
       document.getElementById('benchGrid').innerHTML = cells.map((c) =>
         `<div class="bcell"><div class="bcell-top"><span>${c.t}</span><em>${c.s}</em></div><div class="bcell-val${c.sm ? ' sm' : ''}">${c.v}</div>${c.w ? `<div class="bcell-bar"><i style="--w:${c.w}"></i></div>` : ''}<p>${c.p}</p></div>`
       ).join('');
       document.getElementById('benchGrid').setAttribute('aria-busy', 'false');
-      document.getElementById('benchStatusText').textContent = 'live · report_v2.json fetched from GitHub Pages';
+      document.getElementById('benchStatusText').textContent = 'Source: docs/report_v2.json';
     } catch {
-      document.getElementById('benchStatusText').textContent = 'offline · embedded snapshot unavailable';
+      document.getElementById('benchStatusText').textContent = 'report_v2.json unavailable offline';
     }
   }
 
@@ -736,7 +736,7 @@
       btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
       const online = mode === 'online';
       if (cloud) cloud.setAttribute('aria-hidden', String(!online));
-      if (pillTxt) pillTxt.textContent = online ? 'ONLINE · ADD-ONS ON · LOCAL ANALYSIS' : 'OFFLINE · 0 NETWORK CALLS';
+      if (pillTxt) pillTxt.textContent = online ? 'ONLINE · ADD-ONS' : 'OFFLINE · LOCAL';
     };
     const initMode = document.body.dataset.mode === 'online' ? 'online' : 'offline';
     setMode(initMode);
@@ -762,7 +762,10 @@
     let scanY = 0;
 
     function getRgb() {
-      return document.body.dataset.mode === 'online' ? [167, 139, 250] : [93, 242, 168];
+      return document.body.dataset.mode === 'online' ? [144, 133, 245] : [148, 163, 184];
+    }
+    function getAccRgb() {
+      return document.body.dataset.mode === 'online' ? [144, 133, 245] : [63, 217, 148];
     }
 
     function resize() {
@@ -803,12 +806,12 @@
     }
 
     resize();
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 6; i++) {
       const s = spawnSignal();
       if (s.horiz) s.x = Math.random() * W; else s.y = Math.random() * H;
       signals.push(s);
     }
-    for (let i = 0; i < 34; i++) motes.push(spawnMote(true));
+    for (let i = 0; i < 18; i++) motes.push(spawnMote(true));
 
     let last = performance.now();
     function frame(now) {
@@ -816,88 +819,83 @@
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       const [r, g, b] = getRgb();
+      const [ar, ag, ab] = getAccRgb();
 
       ctx.clearRect(0, 0, W, H);
 
-      // Faint glowing grid node crosses
+      // Subtle architectural grid intersection ticks
       const cols = Math.ceil(W / CELL);
       const rows = Math.ceil(H / CELL);
-      ctx.fillStyle = `rgba(${r},${g},${b},0.16)`;
       for (let gx = 0; gx <= cols; gx++) {
         for (let gy = 0; gy <= rows; gy++) {
           const px = gx * CELL, py = gy * CELL;
           const distScan = Math.abs(py - scanY);
-          if (distScan < 110) {
-            const boost = (1 - distScan / 110) * 0.34;
-            ctx.fillStyle = `rgba(${r},${g},${b},${(0.14 + boost).toFixed(3)})`;
+          if (distScan < 95) {
+            const boost = (1 - distScan / 95) * 0.20;
+            ctx.fillStyle = `rgba(${ar},${ag},${ab},${(0.08 + boost).toFixed(3)})`;
             ctx.fillRect(px - 1, py - 1, 2, 2);
           } else if ((gx + gy) % 2 === 0) {
-            ctx.fillStyle = `rgba(${r},${g},${b},0.11)`;
-            ctx.fillRect(px - 0.75, py - 0.75, 1.5, 1.5);
+            ctx.fillStyle = `rgba(${r},${g},${b},0.10)`;
+            ctx.fillRect(px - 0.5, py - 0.5, 1, 1);
           }
         }
       }
 
-      // Slow ambient radar scan band gliding vertically
-      scanY += 34 * dt;
+      // Quiet vertical scan sheen
+      scanY += 28 * dt;
       if (scanY > H + 180) scanY = -140;
-      const sg = ctx.createLinearGradient(0, scanY - 90, 0, scanY + 90);
-      sg.addColorStop(0, `rgba(${r},${g},${b},0)`);
-      sg.addColorStop(0.5, `rgba(${r},${g},${b},0.055)`);
-      sg.addColorStop(1, `rgba(${r},${g},${b},0)`);
+      const sg = ctx.createLinearGradient(0, scanY - 80, 0, scanY + 80);
+      sg.addColorStop(0, `rgba(${ar},${ag},${ab},0)`);
+      sg.addColorStop(0.5, `rgba(${ar},${ag},${ab},0.032)`);
+      sg.addColorStop(1, `rgba(${ar},${ag},${ab},0)`);
       ctx.fillStyle = sg;
-      ctx.fillRect(0, scanY - 90, W, 180);
+      ctx.fillRect(0, scanY - 80, W, 160);
 
-      // Traveling circuit signal pulses along grid lines
+      // Restrained trace pulses traveling along grid lines
       for (let i = 0; i < signals.length; i++) {
         const s = signals[i];
+        const a = s.alpha * 0.55;
         if (s.horiz) {
           s.x += s.dir * s.speed * dt;
           const x0 = s.x - s.dir * s.len;
           const grad = ctx.createLinearGradient(x0, s.y, s.x, s.y);
-          grad.addColorStop(0, `rgba(${r},${g},${b},0)`);
-          grad.addColorStop(1, `rgba(${r},${g},${b},${s.alpha.toFixed(3)})`);
+          grad.addColorStop(0, `rgba(${ar},${ag},${ab},0)`);
+          grad.addColorStop(1, `rgba(${ar},${ag},${ab},${a.toFixed(3)})`);
           ctx.strokeStyle = grad;
-          ctx.lineWidth = 1.4;
+          ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(x0, s.y + 0.5);
           ctx.lineTo(s.x, s.y + 0.5);
           ctx.stroke();
-          ctx.fillStyle = `rgba(${r},${g},${b},${Math.min(0.85, s.alpha + 0.25).toFixed(3)})`;
-          ctx.beginPath();
-          ctx.arc(s.x, s.y + 0.5, 2, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.fillStyle = `rgba(${ar},${ag},${ab},${(a + 0.16).toFixed(3)})`;
+          ctx.fillRect(s.x - 1, s.y - 0.5, 2, 2);
           if ((s.dir > 0 && s.x - s.len > W + 40) || (s.dir < 0 && s.x + s.len < -40)) signals[i] = spawnSignal();
         } else {
           s.y += s.dir * s.speed * dt;
           const y0 = s.y - s.dir * s.len;
           const grad = ctx.createLinearGradient(s.x, y0, s.x, s.y);
-          grad.addColorStop(0, `rgba(${r},${g},${b},0)`);
-          grad.addColorStop(1, `rgba(${r},${g},${b},${s.alpha.toFixed(3)})`);
+          grad.addColorStop(0, `rgba(${ar},${ag},${ab},0)`);
+          grad.addColorStop(1, `rgba(${ar},${ag},${ab},${a.toFixed(3)})`);
           ctx.strokeStyle = grad;
-          ctx.lineWidth = 1.4;
+          ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(s.x + 0.5, y0);
           ctx.lineTo(s.x + 0.5, s.y);
           ctx.stroke();
-          ctx.fillStyle = `rgba(${r},${g},${b},${Math.min(0.85, s.alpha + 0.25).toFixed(3)})`;
-          ctx.beginPath();
-          ctx.arc(s.x + 0.5, s.y, 2, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.fillStyle = `rgba(${ar},${ag},${ab},${(a + 0.16).toFixed(3)})`;
+          ctx.fillRect(s.x - 0.5, s.y - 1, 2, 2);
           if ((s.dir > 0 && s.y - s.len > H + 40) || (s.dir < 0 && s.y + s.len < -40)) signals[i] = spawnSignal();
         }
       }
 
-      // Soft drifting ambient particles
+      // Whisper-soft slate motes
       for (let i = 0; i < motes.length; i++) {
         const m = motes[i];
         m.y -= m.vy * dt;
-        m.x += m.vx * dt + Math.sin(now * 0.0006 + m.phase) * 0.12;
-        const twinkle = 0.7 + 0.3 * Math.sin(now * 0.0018 + m.phase);
-        ctx.fillStyle = `rgba(${r},${g},${b},${(m.alpha * twinkle).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
-        ctx.fill();
+        m.x += m.vx * dt + Math.sin(now * 0.0005 + m.phase) * 0.1;
+        const twinkle = 0.65 + 0.35 * Math.sin(now * 0.0014 + m.phase);
+        ctx.fillStyle = `rgba(${r},${g},${b},${(m.alpha * 0.6 * twinkle).toFixed(3)})`;
+        ctx.fillRect(m.x, m.y, m.r, m.r);
         if (m.y < -12) motes[i] = spawnMote(false);
       }
 

@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="dark" />
 <meta name="theme-color" content="#06090c" />
-<title>CliffNet AI — Offline AI that finds the cliff before your code falls off it</title>
-<meta name="description" content="CliffNet AI is a 100% offline code-analysis engine: a scaling-law neural net that predicts runtime exponent α, memory exponent β and the timeout cliff N*, plus CliffLM, a 4-head causal transformer that explains why. No server, no API keys." />
-<meta property="og:title" content="CliffNet AI — Offline AI that finds the cliff before your code falls off it" />
-<meta property="og:description" content="100% offline scaling-law neural net + CliffLM reasoning transformer." />
+<title>CliffNet AI - Offline scaling-law &amp; Big-O analysis</title>
+<meta name="description" content="CliffNet AI runs offline to predict a Python function's runtime exponent α, memory exponent β, timeout cliff N*, and hotspot line with no server or API key." />
+<meta property="og:title" content="CliffNet AI - Offline scaling-law &amp; Big-O analysis" />
+<meta property="og:description" content="Offline scaling-law neural net and 4-head reasoning transformer in pure NumPy." />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://tarang18.github.io/cliffnet-ai/" />
 <meta property="og:image" content="https://tarang18.github.io/cliffnet-ai/social-preview.png" />
@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="./site.css?v=10" />
+<link rel="stylesheet" href="./site.css?v=11" />
 </head>
 <body data-mode="offline">
 <script>
@@ -39,10 +39,10 @@
 <!-- ───────────────────────────── header ───────────────────────────── -->
 <header class="site-header" id="top">
   <div class="wrap header-in">
-    <a class="brand" href="#top" aria-label="CliffNet AI — back to top">
+    <a class="brand" href="#top" aria-label="CliffNet AI home">
       <span class="brand-mark"><img src="./logo-mark.svg?v=2" alt="CliffNet AI logo" width="28" height="28" /></span>
       CliffNet AI
-      <small>v2.0 studio</small>
+      <small>v4.3</small>
     </a>
 
     <nav class="nav" aria-label="Sections">
@@ -79,17 +79,16 @@
       <p class="eyebrow rise">
         <span class="pulse" aria-hidden="true"></span>
         <b>CliffNet v2.0</b> + <b>CliffLM v1.0</b>
-        <span class="dot">/</span>pure-NumPy
-        <span class="dot">/</span>no server
-        <span class="dot">/</span>no API key
-        <span class="cloud-slot"><span class="badge">ONLINE</span> cloud add-ons on</span>
+        <span class="dot">/</span>pure NumPy
+        <span class="dot">/</span>local only
+        <span class="cloud-slot"><span class="badge">ONLINE</span> optional add-ons</span>
       </p>
 
       <div class="hero-grid rise d1">
-        <h1 id="heroTitle">Offline AI that finds the <span class="cliff">cliff</span> before your code falls off it.</h1>
+        <h1 id="heroTitle">Find the scaling <span class="cliff">cliff</span> before your code stalls.</h1>
 
         <div class="hero-side">
-          <p class="lede">CliffNet learns computational scaling laws: a <b>runtime exponent α</b>, a <b>memory exponent β</b>, and the input size <b>N*</b> where a program crosses its timeout budget. CliffLM writes down <b>why</b>, token by token. Both models run right here — <b>no server, no API key, no code leaving your machine.</b></p>
+          <p class="lede">CliffNet fits computational scaling laws from Python AST features: runtime exponent α, memory exponent β, and the input size N* where a function crosses your timeout budget. CliffLM writes a short grounded trace explaining why. Both models run locally in your browser with no server or API key.</p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#console">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 5 14h6l-1 7 8-11h-6l1-7Z"></path></svg>
@@ -104,10 +103,10 @@
       </div>
 
       <div class="hero-facts rise d2">
-        <div class="fact"><b id="factParams">47,840</b><span>parameters · CliffNet 7,907 + CliffLM 39,933</span></div>
-        <div class="fact"><b><em>0</em></b><span>servers, API keys or telemetry</span></div>
-        <div class="fact"><b id="factAcc">100<em>%</em></b><span>Big-O accuracy on 62 held-out programs</span></div>
-        <div class="fact"><b id="factCov">91.9<em>%</em></b><span>measured coverage of the 90% intervals</span></div>
+        <div class="fact"><b id="factParams">47,840</b><span>parameters (CliffNet 7,907 + CliffLM 39,933)</span></div>
+        <div class="fact"><b><em>0</em></b><span>servers, API keys, or telemetry</span></div>
+        <div class="fact"><b id="factAcc">100<em>%</em></b><span>Big-O accuracy (62 held-out programs)</span></div>
+        <div class="fact"><b id="factCov">91.9<em>%</em></b><span>coverage of 90% prediction intervals</span></div>
       </div>
     </div>
   </section>
@@ -117,20 +116,20 @@
     <div class="wrap">
       <div class="sec-head reveal">
         <div class="sec-title">
-          <span class="kicker">01 · Analysis console</span>
-          <h2 id="consoleTitle">Watch the scaling law form — then watch it argued.</h2>
-          <p>Pick a snippet. CliffNet regresses α, β and the coefficient log c from the AST. CliffLM turns those numbers into a grounded &lt;think&gt; → &lt;answer&gt; trace, and the attention heat lights the lines that moved the prediction.</p>
+          <span class="kicker">Console</span>
+          <h2 id="consoleTitle">Analyze a snippet and inspect its scaling curve.</h2>
+          <p>Select an example function. CliffNet predicts α, β, and log c from AST features, highlights the lines that drove pooling weight, and feeds the result to CliffLM for a short &lt;think&gt; and &lt;answer&gt; trace.</p>
         </div>
-        <div class="sec-meta"><span><i></i>2 models in-process</span><span>0 network calls</span></div>
+        <div class="sec-meta"><span><i></i>2 models in-browser</span><span>0 requests</span></div>
       </div>
 
       <div class="console reveal" id="consoleEl">
         <div class="console-bar">
           <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span class="console-title"><b>cliffnet</b> · browser studio</span>
+          <span class="console-title"><b>cliffnet</b> / local session</span>
           <span class="flow-pill" id="flowPill" aria-live="polite">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.9 0 1.6 1.1 1.6 2.6V9l6.4 3.6v1.9l-6.4-2v3.3l2 1.6v1.6L12 18l-3.6 1.6v-1.6l2-1.6v-3.3l-6.4 2v-1.9L10.4 9V5.6C10.4 4.1 11.1 3 12 3Z"></path></svg>
-            <span id="flowPillText">OFFLINE · 0 NETWORK CALLS</span>
+            <span id="flowPillText">OFFLINE · LOCAL</span>
           </span>
         </div>
 
@@ -261,53 +260,53 @@
     <div class="wrap">
       <div class="sec-head reveal">
         <div class="sec-title">
-          <span class="kicker">02 · Under the hood</span>
-          <h2 id="featuresTitle">Big-O is not a label to guess. It is a law to fit.</h2>
-          <p>Static heuristics count loops. CliffNet predicts how runtime and memory actually grow with input size, where that growth breaks your budget, and which line is responsible — then explains itself in words.</p>
+          <span class="kicker">Architecture</span>
+          <h2 id="featuresTitle">Fit the growth rate, not just loop count.</h2>
+          <p>Rule tables miss library calls and allocation traps. CliffNet predicts runtime and memory exponents directly from line-level AST features, attributes the culprit line, and flags regressions in CI.</p>
         </div>
-        <div class="sec-meta"><span><i></i>runs in any browser</span><span>and on your CLI</span></div>
+        <div class="sec-meta"><span><i></i>browser &amp; CLI</span><span>pure NumPy</span></div>
       </div>
 
       <div class="features reveal">
         <article class="feature">
           <span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16"></path><path d="M7 16c3.5-.6 5-4.2 7-7s2.6-2.6 4-3"></path><circle cx="18" cy="6" r="1.4" fill="currentColor" stroke="none"></circle></svg></span>
-          <h3>Scaling-Law Neural Net</h3>
-          <p>CliffNet does not pick a class from a rule table. It fits the law behind it — runtime exponent α, memory exponent β and the coefficient log c — regressed from line-level AST features in one forward pass.</p>
+          <h3>Scaling-Law Model</h3>
+          <p>Regresses runtime exponent α, memory exponent β, and log c directly from line-level AST features in a single forward pass rather than matching fixed syntax templates.</p>
           <div class="f-meta"><span><b>7,907</b> params</span><span>MAE(α) <b>0.0416</b></span><span>R² <b>0.9969</b></span></div>
         </article>
 
         <article class="feature">
           <span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M7 10h4"></path><path d="M7 14h7"></path><path d="M16.5 10v4"></path></svg></span>
-          <h3>CliffLM Reasoning</h3>
-          <p>A 4-head causal transformer trained only on scaling-law traces. It reads CliffNet's numbers as discrete tokens and decodes a grounded <span class="mono">&lt;think&gt;</span> then <span class="mono">&lt;answer&gt;</span>, one token at a time.</p>
+          <h3>CliffLM Traces</h3>
+          <p>A 4-head causal transformer trained only on scaling-law traces. It takes discrete summary tokens from CliffNet and decodes <span class="mono">&lt;think&gt;</span> and <span class="mono">&lt;answer&gt;</span> tokens greedily.</p>
           <div class="f-meta"><span><b>4</b> heads</span><span>d_model <b>48</b></span><span>exact match <b>1.000</b></span></div>
         </article>
 
         <article class="feature">
           <span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"></rect><path d="M3 9h18"></path><path d="M9 3v18"></path><path d="M12 12h6"></path><path d="M12 16.5h6"></path></svg></span>
-          <h3>Attention Heatmap</h3>
-          <p>The pooling head's weights are projected back onto source lines, so every prediction arrives with the line that drove it. Scored as: top-1 hotspot lands within one line of the ground truth.</p>
+          <h3>Line Attribution</h3>
+          <p>Pooling attention weights map back onto individual source lines so each verdict points to the line driving cost. Evaluated as top-1 hotspot within one line of ground truth.</p>
           <div class="f-meta"><span>hotspot ±1 <b>100%</b> in-dist</span><span><b>87.5%</b> unseen families</span></div>
         </article>
 
         <article class="feature">
           <span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v6c0 4.2 2.9 7.4 7 9 4.1-1.6 7-4.8 7-9V6l-7-3Z"></path><path d="m9 12 2.2 2.2 4.3-4.4"></path></svg></span>
-          <h3>Trust &amp; Calibration</h3>
-          <p>Temperature scaling and conformal quantiles turn logits into probabilities you can act on: a calibrated confidence, a normalised entropy reading, and a HIGH, MODERATE or LOW trust tier when the input drifts away from training.</p>
+          <h3>Calibration &amp; Trust</h3>
+          <p>Temperature scaling and conformal quantiles produce calibrated confidence, normalized entropy, and a HIGH, MODERATE, or LOW trust tier when code drifts from training data.</p>
           <div class="f-meta"><span>ECE <b>0.0011 → 0.0</b></span><span>90% coverage <b>91.9%</b></span></div>
         </article>
 
         <article class="feature">
           <span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6 3 12l5 6"></path><path d="m16 6 5 6-5 6"></path><path d="M13.5 5 10.5 19"></path></svg></span>
-          <h3>Hints &amp; Auto-Fix Diff</h3>
-          <p>Every verdict names the line and the fix: a list that should be a set, a <span class="mono">pop(0)</span> that should be a deque. When the rewrite is semantics-preserving, <span class="mono">--diff-fix</span> prints it as a unified diff for review.</p>
-          <div class="f-meta"><span>--diff-fix</span><span>unified diff</span><span>verified patterns only</span></div>
+          <h3>Auto-Fix Diffs</h3>
+          <p>Flags concrete patterns such as list membership checks in loops or <span class="mono">pop(0)</span> on lists. When a rewrite preserves semantics, <span class="mono">--diff-fix</span> outputs a unified diff.</p>
+          <div class="f-meta"><span>--diff-fix</span><span>unified diff</span><span>verified patterns</span></div>
         </article>
 
         <article class="feature">
           <span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v2"></path><path d="M3 7v10a2 2 0 0 0 2 2h8"></path><circle cx="17.5" cy="16.5" r="3"></circle><path d="m19.8 18.8 1.9 1.9"></path></svg></span>
-          <h3>Local Repo Scanner</h3>
-          <p>Point it at a directory. Every function is encoded, ranked and checked against a Big-O budget, exiting non-zero on a regression — so your laptop and your pipeline enforce the same line.</p>
+          <h3>Repo Scanner</h3>
+          <p>Scans a directory, ranks every function by growth class, and exits non-zero when anything crosses your Big-O threshold so local checks and CI enforce one rule.</p>
           <div class="f-meta"><span>--scan src/</span><span>--fail-above O(n^2)</span><span>exit 1</span></div>
         </article>
       </div>
@@ -319,9 +318,9 @@
     <div class="wrap">
       <div class="sec-head reveal">
         <div class="sec-title">
-          <span class="kicker">03 · CLI &amp; CI</span>
-          <h2 id="cliTitle">The same gate, from your terminal to every pull request.</h2>
-          <p>One package, one budget. Calibrate once on your CPU, review what the optimizer would rewrite, then fail the build on anything that grows faster than the team allows.</p>
+          <span class="kicker">CLI &amp; CI</span>
+          <h2 id="cliTitle">CLI and pull-request checks.</h2>
+          <p>Calibrate once on your CPU, review suggested diffs locally, and fail CI builds whenever a function exceeds your allowed Big-O ceiling.</p>
         </div>
         <div class="sec-meta"><span><i></i>Python 3.11+</span><span>stdlib + NumPy only</span></div>
       </div>
@@ -363,11 +362,11 @@
     <div class="wrap">
       <div class="sec-head reveal">
         <div class="sec-title">
-          <span class="kicker">04 · Verified numbers</span>
-          <h2 id="benchTitle">Every figure here is reproducible from the repo.</h2>
-          <p>No cherry-picked demos: a held-out test split and a separate set of algorithm families the model never saw during training. The cards read <span class="mono">docs/report_v2.json</span> when it is reachable and fall back to the embedded copy of the same file.</p>
+          <span class="kicker">Benchmarks</span>
+          <h2 id="benchTitle">Held-out evaluation results.</h2>
+          <p>Measured on the held-out test split and a separate set of unseen algorithm families. Cards load directly from <span class="mono">docs/report_v2.json</span> and <span class="mono">docs/lm_report.json</span>.</p>
         </div>
-        <div class="bench-status ok" id="benchStatus" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span><span id="benchStatusText">loading · report_v2.json</span></div>
+        <div class="bench-status ok" id="benchStatus" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span><span id="benchStatusText">Loading report_v2.json</span></div>
       </div>
 
       <div class="bench reveal" id="benchGrid" aria-busy="true"></div>
@@ -386,21 +385,21 @@
   <div class="wrap">
     <div class="footer-in">
       <div class="footer-brand">
-        <a class="brand" href="#top" aria-label="CliffNet AI — back to top">
+        <a class="brand" href="#top" aria-label="CliffNet AI home">
           <span class="brand-mark"><img src="./logo-mark.svg?v=2" alt="CliffNet AI logo" width="28" height="28" /></span>
           CliffNet AI
         </a>
-        <p>Scaling-law neural net + CliffLM causal reasoning, trained from scratch in pure NumPy. CliffLM is a specialised domain model for complexity traces, not a general-purpose cloud chatbot.</p>
+        <p>Scaling-law neural net and CliffLM causal reasoning model, trained from scratch in pure NumPy. CliffLM is specialized for complexity traces rather than general chat.</p>
         <span class="promise">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
-          runs locally — your code never leaves your machine
+          Runs locally. Code never leaves your machine.
         </span>
       </div>
 
       <div class="fcol">
         <h4>Cite as</h4>
         <a class="mono" href="https://tarang18.github.io/cliffnet-ai/" target="_blank" rel="noopener">tarang18.github.io/cliffnet-ai</a>
-        <span>CliffNet AI — offline scaling-law prediction and reasoning, 2026.</span>
+        <span>CliffNet AI: offline scaling-law prediction and reasoning, 2026.</span>
         <span>MIT License · © 2026 tarang18</span>
       </div>
 
@@ -409,13 +408,13 @@
         <a href="https://github.com/tarang18/cliffnet-ai" target="_blank" rel="noopener">GitHub · tarang18/cliffnet-ai ↗</a>
         <a href="https://github.com/tarang18/cliffnet-ai/blob/main/docs/report_v2.json" target="_blank" rel="noopener">docs/report_v2.json ↗</a>
         <a href="https://github.com/tarang18/cliffnet-ai/blob/main/MODEL_CARD.md" target="_blank" rel="noopener">MODEL_CARD.md ↗</a>
-        <a href="https://github.com/tarang18/cliffnet-ai/blob/main/docs/LIMITS.md" target="_blank" rel="noopener">LIMITS.md — what it cannot measure ↗</a>
+        <a href="https://github.com/tarang18/cliffnet-ai/blob/main/docs/LIMITS.md" target="_blank" rel="noopener">LIMITS.md ↗</a>
       </div>
     </div>
 
     <div class="footer-base">
       <span>two pure-NumPy models · 47,840 parameters · no server</span>
-      <span>offline-first by design</span>
+      <span>MIT License · tarang18</span>
     </div>
   </div>
 </footer>
@@ -427,15 +426,15 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.2 18.5h9.6a4.2 4.2 0 0 0 .7-8.34A5.6 5.6 0 0 0 6.9 9.7a4.4 4.4 0 0 0 .3 8.8Z"></path></svg>
     </span>
     <div>
-      <b id="cloudTitle">You switched to online</b>
-      <span>optional cloud add-ons · analysis still runs locally</span>
+      <b id="cloudTitle">Online mode</b>
+      <span>optional add-ons · analysis stays local</span>
     </div>
     <button class="cloud-close" id="cloudClose" type="button" aria-label="Close online panel">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
     </button>
   </div>
 
-  <p class="cloud-banner"><b>CliffNet is offline-first.</b> Nothing below is needed to analyze code. Going online only reveals the extras that need a network — the models, your source and your verdicts stay on this machine.</p>
+  <p class="cloud-banner">Nothing below is required to analyze code. Online mode only previews optional features that use a network; models, source, and verdicts stay in this browser.</p>
 
   <div class="cloud-kicker">What online adds</div>
   <ul class="cloud-list">
@@ -449,7 +448,7 @@
     </li>
     <li class="cloud-item">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 13.5a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"></path><path d="M13.5 10.5a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg>
-      <div><b>Shareable analysis links</b><span>Publish a read-only page for one verdict — code, curve and reasoning — for a review thread.</span></div>
+      <div><b>Shareable analysis links</b><span>Publish a read-only verdict page (code, curve, and trace) for a review thread.</span></div>
     </li>
   </ul>
 
@@ -462,6 +461,6 @@
   </div>
 </aside>
 
-<script src="./app.js?v=10"></script>
+<script src="./app.js?v=11"></script>
 </body>
 </html>
