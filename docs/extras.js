@@ -450,7 +450,7 @@
   window.__CLIFFNET_HYDRATE_HASH__ = () => {
     const st = decodeShareHash();
     if (!st || !st.code) return false;
-    document.querySelector('[data-tab="studio"]')?.click();
+    document.getElementById('console')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     window.__CLIFFNET_ENGINE__.setCodeAndRun(st.code, st.lang || 'python');
     showToast('Loaded shared analysis from URL!');
     return true;

@@ -63,6 +63,7 @@ jobs:
           node --check docs/app.js
           node --check docs/extras.js
           node --check docs/chat.js
+          node --check docs/redesign.js
           node --check api/chat.js
           node --check vscode-cliffnet/analyzer.js
           node --check vscode-cliffnet/extension.js

@@ -432,7 +432,7 @@
 
     // Open in Studio quick link inside chat header
     document.getElementById('chatOpenStudioBtn')?.addEventListener('click', () => {
-      document.querySelector('[data-tab="studio"]')?.click();
+      document.getElementById('console')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
 
     // Suggestion chips

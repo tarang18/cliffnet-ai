@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-mode="offline">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CliffNet AI — Interactive Code Scaling Chatbot & Bottleneck Predictor</title>
-  <meta name="description" content="Chat with CliffNet AI to predict when any Python, JavaScript, Java, or C++ function slows down or crashes at scale. Runs 100% in your browser — AI Chat, shareable links, A/B compare, file upload, auto-fix diffs, CliffLM reasoning & strict JSON reports." />
-  <meta property="og:title" content="CliffNet AI — Online Code Scaling & Bottleneck Predictor" />
-  <meta property="og:description" content="Predict runtime/memory growth, SLA breaking points (N*), and exact slow lines before launch. Free, open-source, MIT, zero server, zero API keys." />
+  <title>CliffNet AI — Offline AI that finds the cliff before your code falls off it</title>
+  <meta name="description" content="100% offline AI code-analysis engine running two neural models locally in your browser: CliffNet scaling-law predictor (α, β, N* timeout cliff) + CliffLM 4-head causal reasoning transformer. Zero server, zero API keys." />
+  <meta property="og:title" content="CliffNet AI — Offline AI that finds the cliff before your code falls off it" />
+  <meta property="og:description" content="Predict runtime/memory exponents, SLA breaking points (N*), attention hotspots & auto-fix diffs — 100% locally with zero API keys." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://tarang18.github.io/cliffnet-ai/" />
   <meta property="og:image" content="https://tarang18.github.io/cliffnet-ai/social-preview.png" />
@@ -14,509 +14,1201 @@
   <meta property="og:image:height" content="640" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="CliffNet AI — Catch the Cliff Before Prod Freezes" />
-  <meta name="twitter:description" content="Predict runtime/memory growth, SLA breaking points (N*), and exact slow lines — offline, zero API keys." />
+  <meta name="twitter:description" content="100% local neural scaling-law prediction + CliffLM streaming reasoning. Zero server, zero API keys." />
   <meta name="twitter:image" content="https://tarang18.github.io/cliffnet-ai/social-preview.png" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23a3e635'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='28' fill='%23080c12'%3EC/%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322d3ee'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='28' fill='%2307090d'%3EC/%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #080c12;
-      --surface: #0f1620;
-      --surface-2: #161f2d;
-      --line: #233043;
-      --ink: #eef3f8;
-      --muted: #8ea1b7;
-      --lime: #a3e635;
-      --cyan: #22d3ee;
+      --bg: #07090d;
+      --bg-2: #0a0e15;
+      --surface: #0e141e;
+      --surface-2: #141c29;
+      --surface-3: #192334;
+      --line: rgba(148, 163, 184, 0.14);
+      --line-strong: rgba(148, 163, 184, 0.24);
+      --ink: #f1f5f9;
+      --muted: #8b9bb4;
+      --emerald: #34d399;
       --amber: #f59e0b;
       --coral: #fb7185;
-      --emerald: #34d399;
+      --lime: #a3e635;
+      --cyan: #22d3ee;
+
+      /* Offline (default): electric cyan / teal + lime */
+      --accent: #22d3ee;
+      --accent-2: #a3e635;
+      --accent-rgb: 34, 211, 238;
+      --accent-soft: rgba(34, 211, 238, 0.15);
+      --accent-border: rgba(34, 211, 238, 0.42);
+      --accent-glow: rgba(34, 211, 238, 0.24);
+      --transition: 360ms cubic-bezier(0.22, 1, 0.36, 1);
     }
+
+    html[data-mode="online"] {
+      /* Online: electric violet / cobalt blue */
+      --accent: #a78bfa;
+      --accent-2: #60a5fa;
+      --accent-rgb: 167, 139, 250;
+      --accent-soft: rgba(167, 139, 250, 0.18);
+      --accent-border: rgba(167, 139, 250, 0.48);
+      --accent-glow: rgba(167, 139, 250, 0.28);
+    }
+
     * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Inter', system-ui, -apple-system, sans-serif; line-height: 1.5; }
-    code, pre, textarea, .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
-    .wrap { max-width: 1200px; margin: 0 auto; padding: 20px 18px 68px; }
-    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .logo { width: 42px; height: 42px; border-radius: 12px; background: var(--lime); color: #080c12; display: grid; place-items: center; font-weight: 900; font-size: 20px; letter-spacing: -0.04em; }
-    h1 { margin: 0; font-size: 22px; font-weight: 900; letter-spacing: -0.03em; }
-    .sub { color: var(--muted); font-size: 12.5px; margin: 2px 0 0; }
-    .badges { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
-    .badge { font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); white-space: nowrap; text-decoration: none; }
-    .badge.lime { border-color: rgba(163,230,53,0.45); color: var(--lime); }
-    .badge.cyan { border-color: rgba(34,211,238,0.4); color: var(--cyan); }
-    .badge.coral { border-color: rgba(251,113,133,0.45); color: var(--coral); }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
 
-    .nav-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 18px 0 14px; }
-    .nav-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
-    .tab-btn { background: var(--surface); color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 8px 15px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
-    .tab-btn.active { background: var(--lime); color: #080c12; border-color: var(--lime); }
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
+    /* Subtle circuit-grid background texture */
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(ellipse 85% 65% at 50% 0%, #000 35%, transparent 92%);
+    }
+    .bg-glow {
+      position: fixed;
+      top: -220px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 1100px;
+      height: 580px;
+      z-index: -1;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, var(--accent-glow), transparent 68%);
+      transition: background var(--transition);
+    }
 
-    .mode-toggle { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
-    .mode-btn { background: transparent; border: none; color: var(--muted); font-size: 11.5px; font-weight: 700; padding: 5px 11px; border-radius: 999px; cursor: pointer; }
-    .mode-btn.active { background: var(--surface-2); color: var(--lime); }
+    code, pre, textarea, .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    .num { font-variant-numeric: tabular-nums; }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 0 22px; }
 
-    .action-bar { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
-    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    /* ---- Sticky Glass Header ---- */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: rgba(7, 9, 13, 0.78);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      height: 64px;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; color: var(--ink); flex-shrink: 0; }
+    .logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #07090d;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 16px;
+      letter-spacing: -0.05em;
+      box-shadow: 0 0 22px var(--accent-soft);
+      transition: background var(--transition), box-shadow var(--transition);
+    }
+    .brand-name { font-weight: 800; font-size: 15.5px; letter-spacing: -0.03em; }
+    .top-nav { display: flex; align-items: center; gap: 20px; }
+    .top-nav a { color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 500; transition: color 0.15s; white-space: nowrap; }
+    .top-nav a:hover { color: var(--ink); }
+    @media (max-width: 960px) { .top-nav { display: none; } }
+
+    .header-right { display: flex; align-items: center; gap: 10px; }
+    .param-chip {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      white-space: nowrap;
+    }
+    @media (max-width: 720px) { .param-chip { display: none; } }
+
+    /* Signature OFFLINE / ONLINE Mode Switch */
+    .mode-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 5px;
+      border-radius: 999px;
+      border: 1px solid var(--accent-border);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      box-shadow: 0 0 20px var(--accent-soft);
+      transition: border-color var(--transition), box-shadow var(--transition);
+      white-space: nowrap;
+    }
+    .ms-opt {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      color: var(--muted);
+      transition: all var(--transition);
+    }
+    .ms-opt svg { width: 13px; height: 13px; }
+    .mode-switch:not(.is-online) .ms-offline {
+      background: rgba(34, 211, 238, 0.18);
+      color: #67e8f9;
+      box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.45);
+    }
+    .mode-switch.is-online .ms-online {
+      background: rgba(167, 139, 250, 0.24);
+      color: #c4b5fd;
+      box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.55);
+    }
+
+    .gh-link {
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      white-space: nowrap;
+      transition: border-color 0.15s;
+    }
+    .gh-link:hover { border-color: var(--accent-border); }
+    @media (max-width: 520px) { .gh-link { display: none; } }
+
+    /* ---- Online Mode Overlay Slide-Over ---- */
+    .cloud-drawer {
+      position: fixed;
+      top: 74px;
+      right: 18px;
+      width: min(390px, calc(100vw - 36px));
+      z-index: 58;
+      background: rgba(14, 18, 30, 0.96);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(167, 139, 250, 0.48);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65), 0 0 40px rgba(167, 139, 250, 0.18);
+      transform: translateY(-14px) scale(0.97);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform var(--transition), opacity var(--transition);
+    }
+    .cloud-drawer.open { transform: translateY(0) scale(1); opacity: 1; pointer-events: auto; }
+    .cd-item {
+      background: rgba(7, 9, 13, 0.72);
+      border: 1px solid rgba(167, 139, 250, 0.22);
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-top: 10px;
+    }
+    .cd-item h4 { margin: 0 0 3px; font-size: 12.5px; color: #ddd6fe; display: flex; align-items: center; justify-content: space-between; }
+    .cd-item p { margin: 0 0 8px; font-size: 11.5px; color: var(--muted); }
+    .cd-tag { font-size: 9.5px; padding: 2px 6px; border-radius: 5px; background: rgba(96, 165, 250, 0.16); color: #93c5fd; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+    .cd-input { width: 100%; background: #07090d; border: 1px solid var(--line-strong); color: var(--ink); border-radius: 8px; padding: 6px 8px; font-size: 11px; margin-bottom: 6px; }
+
+    /* ---- Hero ---- */
+    .hero { text-align: center; padding: 56px 0 38px; }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      transition: all var(--transition);
+    }
+    .eyebrow-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); animation: pulseDot 2s ease-in-out infinite; }
+    @keyframes pulseDot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.55; transform: scale(0.85); } }
+    @keyframes cliffPulse { 0%, 100% { r: 10; opacity: 0.3; } 50% { r: 17; opacity: 0.08; } }
+    .cliff-pulse { animation: cliffPulse 2.2s ease-in-out infinite; }
+
+    .hero h1 {
+      margin: 22px auto 16px;
+      max-width: 900px;
+      font-size: clamp(34px, 5.4vw, 60px);
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      line-height: 1.05;
+    }
+    .hero h1 .grad {
+      background: linear-gradient(95deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      transition: background var(--transition);
+    }
+    .hero-sub {
+      margin: 0 auto 26px;
+      max-width: 680px;
+      font-size: clamp(15px, 1.8vw, 18px);
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    .hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+    .btn-primary {
+      background: linear-gradient(95deg, var(--accent), var(--accent-2));
+      color: #07090d;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 22px;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 8px 28px var(--accent-soft);
+      transition: transform 0.15s, filter 0.15s, background var(--transition);
+    }
+    .btn-primary:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .btn-ghost {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: border-color 0.15s;
+    }
+    .btn-ghost:hover { border-color: var(--accent-border); }
+
+    .hero-facts {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 18px 28px;
+      margin-top: 26px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .hero-facts span strong { color: var(--ink); font-weight: 700; }
+
+    /* ---- Section scaffolding ---- */
+    section.block { padding: 34px 0; }
+    .sec-head { margin-bottom: 18px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+    .sec-kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 5px; transition: color var(--transition); }
+    .sec-title { margin: 0; font-size: clamp(22px, 2.8vw, 30px); font-weight: 800; letter-spacing: -0.03em; }
+    .sec-sub { margin: 4px 0 0; font-size: 13.5px; color: var(--muted); }
+
+    /* ---- Generic Surfaces & Buttons ---- */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px;
+      min-width: 0;
+      transition: border-color 0.2s;
+    }
+    .card:hover { border-color: var(--line-strong); }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+    .card-label { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+
+    .sec-btn, .pill {
+      background: var(--surface-2);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 5.5px 12px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .sec-btn:hover, .pill:hover { border-color: var(--accent-border); color: var(--accent); }
+    .pill.active, .lang-pill.active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+    .run-btn {
+      background: linear-gradient(95deg, var(--accent), var(--accent-2));
+      color: #07090d;
+      border: none;
+      border-radius: 999px;
+      padding: 9px 19px;
+      font-weight: 800;
+      font-size: 12.5px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: filter 0.15s, background var(--transition);
+    }
+    .run-btn:hover { filter: brightness(1.07); }
+
+    /* ---- Central Analysis Console ---- */
+    .console-shell {
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.02);
+    }
+    .console-chrome {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 16px;
+      background: var(--bg-2);
+      border-bottom: 1px solid var(--line);
+    }
+    .chrome-dots { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); font-weight: 600; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .chrome-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .mode-toggle { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
+    .mode-btn { background: transparent; border: none; color: var(--muted); font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; cursor: pointer; }
+    .mode-btn.active { background: var(--surface-3); color: var(--accent); }
+
+    .console-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(10, 14, 21, 0.65);
+    }
     .lang-pills, .presets { display: flex; flex-wrap: wrap; gap: 6px; }
-    .pill { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font-size: 11.5px; font-weight: 600; cursor: pointer; }
-    .pill:hover, .pill.active { border-color: var(--lime); background: rgba(163,230,53,0.12); color: var(--lime); }
-    .lang-pill.active { border-color: var(--cyan); background: rgba(34,211,238,0.14); color: var(--cyan); }
 
-    .grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 16px; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    .grid > *, .grid-2 > * { min-width: 0; }
-    @media (max-width: 920px) { .grid, .grid-2 { grid-template-columns: 1fr; } }
-    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; min-width: 0; }
-    .card + .card { margin-top: 14px; }
-    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
-    .card-title { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+    .console-grid {
+      display: grid;
+      grid-template-columns: 1.02fr 0.98fr;
+      min-height: 470px;
+    }
+    @media (max-width: 980px) { .console-grid { grid-template-columns: 1fr; } }
 
-    textarea#codeInput, textarea.cmp-area { width: 100%; min-height: 205px; resize: vertical; background: #06090e; color: #e2e8f0; border: 1px solid var(--line); border-radius: 12px; padding: 13px; font-size: 12.5px; line-height: 1.55; outline: none; }
-    textarea#codeInput:focus, textarea.cmp-area:focus { border-color: var(--lime); }
-    .run-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
-    .run-btn { background: var(--lime); color: #080c12; border: none; border-radius: 999px; padding: 10px 20px; font-weight: 800; font-size: 13px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
-    .run-btn:hover { filter: brightness(1.06); }
-    .sec-btn { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-    .sec-btn:hover { border-color: var(--lime); color: var(--lime); }
+    .pane { padding: 16px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+    .pane-left { border-right: 1px solid var(--line); background: #090d14; }
+    @media (max-width: 980px) { .pane-left { border-right: none; border-bottom: 1px solid var(--line); } }
 
-    .lm-box { background: #06090e; border: 1px solid rgba(34,211,238,0.28); border-radius: 14px; padding: 13px; font-size: 12.5px; line-height: 1.6; }
-    .lm-tag { display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 7px; border-radius: 6px; margin-right: 6px; }
-    .lm-tag.think { background: rgba(34,211,238,0.16); color: var(--cyan); }
-    .lm-tag.answer { background: rgba(163,230,53,0.18); color: var(--lime); }
+    .pane-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .pane-toggle { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 2px; }
+    .pane-toggle-btn { background: transparent; border: none; color: var(--muted); font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 6px; cursor: pointer; }
+    .pane-toggle-btn.active { background: var(--accent-soft); color: var(--accent); }
+
+    #codePaneBody[data-view="heat"] #codeEditorWrap { display: none; }
+    #codePaneBody[data-view="edit"] #heatWrap { display: none; }
+    #codePaneBody[data-view="split"] { display: grid; gap: 10px; }
+
+    textarea#codeInput, textarea.cmp-area {
+      width: 100%;
+      min-height: 185px;
+      resize: vertical;
+      background: #06090e;
+      color: #e2e8f0;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 13px;
+      font-size: 12.5px;
+      line-height: 1.6;
+      outline: none;
+    }
+    textarea#codeInput:focus, textarea.cmp-area:focus { border-color: var(--accent-border); }
+
+    .heat-view {
+      border-radius: 12px;
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      background: #06090e;
+    }
+    .heat-line {
+      display: grid;
+      grid-template-columns: 34px 50px 1fr;
+      gap: 8px;
+      padding: 4.5px 10px;
+      font-size: 12px;
+      line-height: 1.55;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+      align-items: baseline;
+    }
+    .heat-line:last-child { border-bottom: none; }
+    .heat-ln { color: #5b6c84; text-align: right; user-select: none; }
+    .heat-pct { font-weight: 700; font-size: 10.5px; color: var(--accent); }
+    .heat-code { white-space: pre-wrap; word-break: break-word; color: #dbeafe; }
+
+    /* Syntax highlight colors */
+    .tok-kw { color: #c084fc; font-weight: 600; }
+    .tok-fn { color: #38bdf8; }
+    .tok-str { color: #34d399; }
+    .tok-num { color: #fbbf24; }
+    .tok-cm { color: #64748b; font-style: italic; }
+
+    /* Right Console: CliffLM Stream + Verdict Card */
+    .lm-box {
+      background: #06090e;
+      border: 1px solid var(--accent-border);
+      border-radius: 13px;
+      padding: 13px 14px;
+      font-size: 12.2px;
+      line-height: 1.6;
+      min-height: 108px;
+    }
+    .lm-tag { display: inline-block; font-size: 9.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 7px; border-radius: 5px; margin-right: 7px; }
+    .lm-tag.think { background: var(--accent-soft); color: var(--accent); }
+    .lm-tag.answer { background: rgba(52, 211, 153, 0.16); color: var(--emerald); }
     .lm-think { color: #b7c9dc; margin-bottom: 8px; }
     .lm-answer { color: var(--ink); font-weight: 600; }
+    .cursor-blink { display: inline-block; width: 7px; height: 13px; background: var(--accent); vertical-align: -2px; margin-left: 3px; animation: blink 1s steps(2) infinite; }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+    .verdict-card {
+      background: linear-gradient(180deg, var(--surface-2), rgba(14, 20, 30, 0.92));
+      border: 1px solid var(--line-strong);
+      border-radius: 14px;
+      padding: 15px;
+    }
+    .verdict-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .verdict-big { font-size: clamp(32px, 4vw, 44px); font-weight: 900; letter-spacing: -0.04em; line-height: 1; color: var(--ink); }
+    .cliff-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 10px;
+      background: rgba(251, 113, 133, 0.14);
+      border: 1px solid rgba(251, 113, 133, 0.45);
+      color: #fda4af;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .risk-pill { padding: 4px 10px; border-radius: 999px; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
+    .risk-low { background: rgba(52, 211, 153, 0.16); color: var(--emerald); }
+    .risk-moderate { background: rgba(34, 211, 238, 0.16); color: var(--cyan); }
+    .risk-high { background: rgba(245, 158, 11, 0.18); color: var(--amber); }
+    .risk-critical { background: rgba(251, 113, 133, 0.2); color: var(--coral); }
+
+    .meter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 520px) { .meter-grid { grid-template-columns: 1fr; } }
+    .meter-box { background: #06090e; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; }
+    .meter-head { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+    .meter-head strong { color: var(--ink); font-size: 12px; }
+    .meter-track { height: 7px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+    .meter-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 480ms cubic-bezier(0.22, 1, 0.36, 1); }
+    .meter-fill.ent { background: linear-gradient(90deg, var(--emerald), var(--amber), var(--coral)); }
+
+    .kpis-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    @media (max-width: 520px) { .kpis-3 { grid-template-columns: 1fr; } }
+    .kpi { background: #06090e; border: 1px solid var(--line); border-radius: 11px; padding: 10px 11px; }
+    .kpi-label { font-size: 9.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .kpi-val { font-size: 20px; font-weight: 800; margin-top: 3px; letter-spacing: -0.02em; }
+    .kpi-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+    .cliffs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .cliff { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+    .cliff .sla { font-size: 9.5px; font-weight: 700; color: var(--muted); }
+    .cliff .nval { font-size: 16px; font-weight: 800; margin-top: 2px; }
+    .cliff .band { font-size: 9.5px; color: var(--muted); }
+
+    .sim-box { background: #06090e; border: 1px solid var(--line); border-radius: 11px; padding: 10px 12px; }
+    .sim-box input[type=range] { width: 100%; accent-color: var(--accent); margin: 5px 0; }
+    .sim-stats { display: flex; flex-wrap: wrap; gap: 10px 14px; font-size: 11.5px; align-items: center; justify-content: space-between; }
+    .budget-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); margin-top: 8px; }
+    .budget-row select { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 7px; padding: 4px 8px; font-size: 11px; }
+
+    /* ---- Analytics Row ---- */
+    .analytics-grid { display: grid; grid-template-columns: 1.28fr 0.72fr; gap: 16px; margin-top: 16px; }
+    @media (max-width: 960px) { .analytics-grid { grid-template-columns: 1fr; } }
+    .chart-box { padding: 12px; border-radius: 12px; background: #06090e; border: 1px solid var(--line); }
+    .cal-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 10px; font-size: 11.5px; color: var(--muted); }
+    .cal-row label { display: inline-flex; align-items: center; gap: 5px; }
+    .cal-row input { width: 68px; padding: 4px 7px; border-radius: 7px; background: #06090e; border: 1px solid var(--line); color: var(--ink); font-size: 11px; }
+
+    .bars { display: flex; flex-direction: column; gap: 8px; }
+    .bar-row { display: grid; grid-template-columns: 76px 1fr 48px; align-items: center; gap: 8px; font-size: 11.5px; }
+    .bar-track { height: 8px; background: #06090e; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 420ms ease; }
+
+    .metrics4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 14px; }
+    .metric-tile { background: #06090e; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; }
+    .metric-tile .mval { font-size: 16px; font-weight: 800; margin-top: 2px; }
+
+    .hints { display: flex; flex-direction: column; gap: 7px; }
+    .hint { padding: 9px 12px; border-radius: 10px; font-size: 12px; border-left: 3px solid var(--amber); background: rgba(245, 158, 11, 0.08); }
+    .hint.critical { border-left-color: var(--coral); background: rgba(251, 113, 133, 0.09); }
+    .diff-box { background: #06090e; border: 1px solid var(--line); border-radius: 11px; padding: 11px 13px; font-size: 11.5px; overflow-x: auto; white-space: pre; line-height: 1.55; }
+    .diff-add { color: #86efac; }
+    .diff-rem { color: #fda4af; }
+    .diff-hdr { color: var(--accent); }
 
     .plain-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     @media (max-width: 650px) { .plain-grid { grid-template-columns: 1fr; } }
 
-    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 12px; }
-    @media (max-width: 520px) { .kpis { grid-template-columns: 1fr; } }
-    .kpi { background: var(--surface-2); border: 1px solid var(--line); border-radius: 13px; padding: 11px; }
-    .kpi-label { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
-    .kpi-val { font-size: 24px; font-weight: 900; letter-spacing: -0.03em; margin-top: 3px; }
-    .kpi-sub { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+    /* ---- Features Bento Grid ---- */
+    .feat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    @media (max-width: 960px) { .feat-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 600px) { .feat-grid { grid-template-columns: 1fr; } }
+    .feat-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .feat-card:hover { transform: translateY(-2px); border-color: var(--accent-border); }
+    .feat-ico {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      margin-bottom: 14px;
+      transition: all var(--transition);
+    }
+    .feat-ico svg { width: 19px; height: 19px; }
+    .feat-card h3 { margin: 0 0 6px; font-size: 15px; font-weight: 700; letter-spacing: -0.02em; }
+    .feat-card p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
 
-    .metrics4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-    @media (max-width: 600px) { .metrics4 { grid-template-columns: repeat(2, 1fr); } }
-    .metric-tile { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 9px; }
-    .metric-tile .mval { font-size: 18px; font-weight: 800; margin-top: 2px; }
-
-    .risk-pill { padding: 4px 10px; border-radius: 999px; font-size: 10.5px; font-weight: 800; text-transform: uppercase; }
-    .risk-low { background: rgba(163,230,53,0.16); color: var(--lime); }
-    .risk-moderate { background: rgba(34,211,238,0.16); color: var(--cyan); }
-    .risk-high { background: rgba(245,158,11,0.18); color: var(--amber); }
-    .risk-critical { background: rgba(251,113,133,0.2); color: var(--coral); }
-
-    .trust-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
-    .trust-cell { background: #06090e; border: 1px solid var(--line); border-radius: 11px; padding: 8px 10px; font-size: 11px; }
-    .trust-cell strong { display: block; font-size: 14px; margin-top: 2px; }
-
-    .cliffs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
-    .cliff { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
-    .cliff .sla { font-size: 10px; font-weight: 700; color: var(--muted); }
-    .cliff .nval { font-size: 18px; font-weight: 800; margin-top: 2px; }
-    .cliff .band { font-size: 10px; color: var(--muted); margin-top: 2px; }
-
-    .sim-box { background: #06090e; border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; margin-bottom: 12px; }
-    .sim-box input[type=range] { width: 100%; accent-color: var(--lime); margin: 6px 0; }
-    .sim-stats { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; align-items: center; justify-content: space-between; }
-
-    .budget-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 11.5px; color: var(--muted); }
-    .budget-row select { background: #06090e; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; font-size: 11.5px; }
-
-    .heat-view { border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #06090e; }
-    .heat-line { display: grid; grid-template-columns: 36px 52px 1fr; gap: 8px; padding: 4.5px 9px; font-size: 12px; border-bottom: 1px solid rgba(255,255,255,0.035); align-items: baseline; }
-    .heat-line:last-child { border-bottom: none; }
-    .heat-ln { color: var(--muted); text-align: right; user-select: none; }
-    .heat-pct { font-weight: 700; font-size: 11px; color: var(--lime); }
-    .heat-code { white-space: pre-wrap; word-break: break-word; }
-
-    .diff-box { background: #06090e; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 11.5px; overflow-x: auto; white-space: pre; line-height: 1.5; }
-    .diff-add { color: var(--lime); }
-    .diff-rem { color: var(--coral); }
-    .diff-hdr { color: var(--cyan); }
-
-    .bars { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
-    .bar-row { display: grid; grid-template-columns: 74px 1fr 48px; align-items: center; gap: 8px; font-size: 11.5px; }
-    .bar-track { height: 8px; background: #06090e; border-radius: 999px; overflow: hidden; }
-    .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--cyan), var(--lime)); }
-
-    .hints { display: flex; flex-direction: column; gap: 7px; }
-    .hint { padding: 9px 12px; border-radius: 11px; font-size: 12px; border-left: 3px solid var(--amber); background: rgba(245,158,11,0.08); }
-    .hint.critical { border-left-color: var(--coral); background: rgba(251,113,133,0.09); }
-    .chart-box { padding: 10px; border-radius: 13px; background: #06090e; border: 1px solid var(--line); }
-
-    .cal-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 10px; font-size: 11.5px; color: var(--muted); }
-    .cal-row label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-    .cal-row input { width: 74px; padding: 5px 8px; border-radius: 8px; background: #06090e; border: 1px solid var(--line); color: var(--ink); font-size: 11.5px; }
-    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-    table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
-    th, td { text-align: left; padding: 8px 9px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-    th { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
-    pre.code-block { background: #06090e; border: 1px solid var(--line); border-radius: 12px; padding: 13px; overflow-x: auto; font-size: 12px; line-height: 1.55; color: #dbeafe; margin: 0; }
-    details summary { cursor: pointer; font-weight: 700; font-size: 12px; color: var(--cyan); }
+    /* ---- Power Tools Drawer (Chat / Compare / JSON) ---- */
+    .tab-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .tab-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 15px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn.active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
 
     /* Interactive AI Chat */
     .chat-shell { display: flex; flex-direction: column; gap: 12px; }
     .chat-topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
     .chat-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-    .chat-messages { display: flex; flex-direction: column; gap: 12px; min-height: 310px; max-height: 500px; overflow-y: auto; padding: 12px; background: #06090e; border: 1px solid var(--line); border-radius: 14px; }
+    .chat-messages { display: flex; flex-direction: column; gap: 11px; min-height: 260px; max-height: 430px; overflow-y: auto; padding: 12px; background: #06090e; border: 1px solid var(--line); border-radius: 13px; }
     .chat-msg { display: flex; gap: 9px; align-items: flex-start; max-width: 100%; }
     .chat-msg.user { justify-content: flex-end; }
-    .chat-avatar { width: 30px; height: 30px; border-radius: 9px; background: var(--lime); color: #080c12; font-weight: 900; font-size: 12px; display: grid; place-items: center; flex-shrink: 0; margin-top: 2px; }
-    .chat-bubble { border-radius: 14px; padding: 10px 13px; font-size: 13px; line-height: 1.55; max-width: min(86%, 760px); word-break: break-word; overflow-wrap: anywhere; }
-    .chat-bubble.user { background: rgba(163,230,53,0.16); border: 1px solid rgba(163,230,53,0.42); color: var(--ink); border-bottom-right-radius: 4px; }
+    .chat-avatar { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #07090d; font-weight: 900; font-size: 11px; display: grid; place-items: center; flex-shrink: 0; }
+    .chat-bubble { border-radius: 13px; padding: 10px 13px; font-size: 12.8px; line-height: 1.55; max-width: min(88%, 820px); overflow-wrap: anywhere; }
+    .chat-bubble.user { background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--ink); border-bottom-right-radius: 4px; }
     .chat-bubble.bot { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink); border-top-left-radius: 4px; width: 100%; }
-    .chat-meta { font-size: 10.5px; font-weight: 700; color: var(--cyan); margin-bottom: 5px; letter-spacing: 0.02em; }
-    .chat-think { margin-bottom: 7px; padding: 6px 9px; background: rgba(34,211,238,0.06); border: 1px solid rgba(34,211,238,0.2); border-radius: 9px; font-size: 11.5px; color: #b7c9dc; }
-    .chat-think summary { font-size: 10.5px; font-weight: 700; color: var(--cyan); cursor: pointer; }
-    .chat-think div { margin-top: 4px; }
-    .chat-body { color: var(--ink); }
-    .chat-inline { background: rgba(255,255,255,0.08); padding: 1px 5px; border-radius: 5px; font-size: 12px; color: var(--lime); }
-    .chat-code-wrap { position: relative; margin-top: 9px; }
-    .chat-code-wrap pre.code-block { padding-right: 96px; }
-    .chat-copy-code { position: absolute; top: 8px; right: 8px; font-size: 10.5px; padding: 4px 9px; z-index: 2; }
+    .chat-meta { font-size: 10px; font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+    .chat-think { margin-bottom: 6px; padding: 5px 9px; background: rgba(148, 163, 184, 0.06); border: 1px solid var(--line); border-radius: 8px; font-size: 11px; color: #b7c9dc; }
+    .chat-think summary { font-size: 10px; font-weight: 700; color: var(--accent); cursor: pointer; }
+    .chat-inline { background: rgba(255, 255, 255, 0.08); padding: 1px 5px; border-radius: 5px; font-size: 11.5px; color: var(--accent); }
+    .chat-code-wrap { position: relative; margin-top: 8px; }
+    .chat-code-wrap pre.code-block { padding-right: 92px; }
+    .chat-copy-code { position: absolute; top: 8px; right: 8px; font-size: 10px; padding: 4px 8px; z-index: 2; }
     .chat-chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .chat-input-row { display: grid; grid-template-columns: 1fr auto; gap: 9px; align-items: end; }
-    @media (max-width: 560px) { .chat-input-row { grid-template-columns: 1fr; } #chatSendBtn { width: 100%; } .chat-bubble { max-width: 96%; } textarea#chatInput { min-height: 76px; } }
-    textarea#chatInput { width: 100%; min-height: 62px; max-height: 180px; resize: vertical; background: #06090e; color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; font-size: 12.5px; line-height: 1.5; outline: none; }
-    textarea#chatInput:focus { border-color: var(--lime); }
-    .chat-hint-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
+    @media (max-width: 560px) { .chat-input-row { grid-template-columns: 1fr; } #chatSendBtn { width: 100%; } }
+    textarea#chatInput { width: 100%; min-height: 58px; max-height: 160px; resize: vertical; background: #06090e; color: var(--ink); border: 1px solid var(--line); border-radius: 11px; padding: 10px 12px; font-size: 12.5px; outline: none; }
+    textarea#chatInput:focus { border-color: var(--accent-border); }
 
-    #toastBanner { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px); opacity: 0; background: var(--lime); color: #080c12; font-weight: 800; font-size: 12.5px; padding: 9px 18px; border-radius: 999px; transition: all 0.2s ease; pointer-events: none; z-index: 99; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .grid-2 > * { min-width: 0; }
+    .hints-fix-grid:not(:has(#autoFixCard[style*="block"])) { grid-template-columns: 1fr; }
+    @media (max-width: 920px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    /* ---- CLI & CI Tabbed Section ---- */
+    .ci-shell { background: var(--surface); border: 1px solid var(--line-strong); border-radius: 18px; overflow: hidden; }
+    .ci-tabs { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; background: var(--bg-2); border-bottom: 1px solid var(--line); }
+    .ci-tab-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ci-tab-btn { background: transparent; border: 1px solid transparent; color: var(--muted); font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 8px; cursor: pointer; }
+    .ci-tab-btn.active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+    .ci-pane { display: none; padding: 16px; }
+    .ci-pane.active { display: block; }
+    pre.code-block { background: #06090e; border: 1px solid var(--line); border-radius: 11px; padding: 14px; overflow-x: auto; font-size: 12px; line-height: 1.6; color: #dbeafe; margin: 0; }
+
+    /* ---- Benchmarks Strip & Skeletons ---- */
+    .bench-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 920px) { .bench-strip { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 480px) { .bench-strip { grid-template-columns: 1fr; } }
+    .bstat { background: var(--surface); border: 1px solid var(--line); border-radius: 13px; padding: 14px 16px; }
+    .bstat-k { font-size: 10.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .bstat-v { font-size: 23px; font-weight: 800; color: var(--accent); margin-top: 4px; letter-spacing: -0.02em; transition: color var(--transition); }
+    .bstat-s { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .skel { background: linear-gradient(90deg, #111827 25%, #1e293b 50%, #111827 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; border-radius: 8px; height: 26px; margin-top: 6px; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    th { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    details summary { cursor: pointer; font-weight: 700; font-size: 12.5px; color: var(--accent); }
+
+    #toastBanner { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px); opacity: 0; background: var(--accent); color: #07090d; font-weight: 800; font-size: 12.5px; padding: 9px 18px; border-radius: 999px; transition: all 0.2s ease; pointer-events: none; z-index: 99; }
     #toastBanner.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-    footer { margin-top: 30px; text-align: center; color: var(--muted); font-size: 12px; }
-    footer a { color: var(--lime); text-decoration: none; font-weight: 600; }
+
+    footer {
+      margin-top: 48px;
+      padding: 28px 0 42px;
+      border-top: 1px solid var(--line);
+      text-align: center;
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+    footer .foot-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 20px; margin-bottom: 10px; }
+    footer a { color: var(--accent); text-decoration: none; font-weight: 600; transition: color var(--transition); }
+    footer a:hover { text-decoration: underline; }
+    .privacy-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-top: 6px;
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <div class="brand">
-        <div class="logo">C/</div>
-        <div>
-          <h1>CliffNet AI</h1>
-          <p class="sub">Predict when code slows down, breaks budgets, &amp; which line is guilty · <strong>Free Online Studio</strong></p>
-        </div>
-      </div>
-      <div class="badges">
-        <span class="badge lime">Live Online · Zero API Key</span>
-        <span class="badge cyan mono" id="paramBadge">Loading models…</span>
-        <a class="badge" href="https://github.com/tarang18/cliffnet-ai" target="_blank" rel="noopener noreferrer" style="color:var(--ink)">GitHub ↗</a>
-      </div>
-    </header>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow" aria-hidden="true"></div>
 
-    <div class="nav-row">
-      <div class="nav-tabs" role="tablist">
-        <button class="tab-btn active" type="button" data-tab="chat">AI Chat</button>
-        <button class="tab-btn" type="button" data-tab="studio">Analyze &amp; Reason</button>
-        <button class="tab-btn" type="button" data-tab="compare">Compare A vs B</button>
-        <button class="tab-btn" type="button" data-tab="ci">CI Gate &amp; CLI</button>
-        <button class="tab-btn" type="button" data-tab="bench">Benchmarks &amp; Model Card</button>
-      </div>
-      <div class="mode-toggle" role="group" aria-label="Explanation mode">
-        <button type="button" class="mode-btn active" data-mode="engineer">Engineer</button>
-        <button type="button" class="mode-btn" data-mode="plain">Plain English</button>
+  <!-- STICKY GLASS HEADER -->
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a href="#top" class="brand">
+        <span class="logo">C/</span>
+        <span class="brand-name">CliffNet AI</span>
+      </a>
+
+      <nav class="top-nav" aria-label="Primary">
+        <a href="#console">Console</a>
+        <a href="#features">Features</a>
+        <a href="#tools" data-open-tab="chat">AI Chat</a>
+        <a href="#tools" data-open-tab="compare">Compare</a>
+        <a href="#cli">CLI &amp; CI</a>
+        <a href="#benchmarks">Benchmarks</a>
+      </nav>
+
+      <div class="header-right">
+        <span class="param-chip mono" id="paramBadge">Loading models…</span>
+
+        <!-- SIGNATURE OFFLINE / ONLINE TOGGLE -->
+        <button type="button" role="switch" aria-checked="false" aria-label="Toggle Offline or Online mode" class="mode-switch" id="modeSwitch">
+          <span class="ms-opt ms-offline">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
+            OFFLINE
+          </span>
+          <span class="ms-opt ms-online">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+            ONLINE
+          </span>
+        </button>
+
+        <a class="gh-link" href="https://github.com/tarang18/cliffnet-ai" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
       </div>
     </div>
+  </header>
 
-    <!-- TAB 1: AI CHAT -->
-    <section id="tab-chat" class="tab-panel active">
-      <div class="card chat-shell">
-        <div class="chat-topbar">
-          <div>
-            <div class="card-title" style="color:var(--lime)">CliffNet AI Chatbot</div>
-            <div style="font-size:12px;color:var(--muted)">Multi-turn code scaling, plain-English explanations, bottleneck blame &amp; auto-fix rewrites.</div>
-          </div>
-          <div class="chat-actions">
-            <button type="button" class="sec-btn" id="chatOllamaToggle">Local LLM: Off</button>
-            <button type="button" class="sec-btn" id="chatAttachStudioBtn">Attach Studio Code</button>
-            <button type="button" class="sec-btn" id="chatOpenStudioBtn">Open Heatmap →</button>
-            <button type="button" class="sec-btn" id="chatExportBtn">Export .md</button>
-            <button type="button" class="sec-btn" id="chatNewBtn">New Chat</button>
-          </div>
-        </div>
+  <!-- ONLINE MODE CLOUD FEATURES OVERLAY -->
+  <aside class="cloud-drawer" id="cloudDrawer" aria-hidden="true" aria-label="Online mode cloud features">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+      <div>
+        <div style="font-size:10px;font-weight:800;letter-spacing:0.1em;color:#a78bfa;text-transform:uppercase">Online Mode Preview</div>
+        <div style="font-size:14.5px;font-weight:800">Optional Cloud Features</div>
+      </div>
+      <button type="button" class="sec-btn" id="closeCloudDrawer" aria-label="Return to offline mode">× Offline</button>
+    </div>
+    <div class="cd-item">
+      <h4>Model Weight Updates <span class="cd-tag">Verified</span></h4>
+      <p>Check latest SHA-256-pinned <code>weights.json</code> &amp; <code>lm_weights.json</code> artifacts.</p>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button type="button" class="sec-btn" id="cloudCheckWeightsBtn">Check Updates</button>
+        <span id="cloudWeightsStatus" style="font-size:11px;color:#93c5fd">Local build active.</span>
+      </div>
+    </div>
+    <div class="cd-item">
+      <h4>Shareable Analysis Links <span class="cd-tag">Live</span></h4>
+      <p>Encode code &amp; language into a zero-server <code>#s=</code> URL hash.</p>
+      <input class="cd-input mono" id="cloudShareUrl" readonly value="https://tarang18.github.io/cliffnet-ai/" aria-label="Shareable URL" />
+      <button type="button" class="sec-btn" id="cloudCopyShareBtn">Copy Link</button>
+    </div>
+    <div class="cd-item">
+      <h4>Cloud Report Sync <span class="cd-tag">Preview</span></h4>
+      <p>No remote DB is attached on static GitHub Pages — deploy <code>vercel.json</code> + <code>api/chat.js</code> for team API sync.</p>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button type="button" class="sec-btn" id="cloudSyncBtn">Snapshot Report</button>
+        <span id="cloudSyncStatus" style="font-size:11px;color:var(--muted)">Ready.</span>
+      </div>
+    </div>
+    <p style="margin:10px 0 0;font-size:10.5px;color:var(--muted)">Your code is <strong>still analyzed 100% locally</strong> even in Online preview mode. Press <code>Esc</code> to switch back to Offline.</p>
+  </aside>
 
-        <div id="chatOllamaBar" style="display:none;flex-wrap:wrap;gap:8px;align-items:center;padding:9px 11px;background:#06090e;border:1px solid var(--line);border-radius:11px;font-size:11.5px;color:var(--muted)">
-          <span>Optional loopback Ollama:</span>
-          <input id="ollamaUrlInput" value="http://127.0.0.1:11434" aria-label="Ollama URL" style="background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:4px 8px;width:190px;font-family:JetBrains Mono,monospace;font-size:11px" />
-          <input id="ollamaModelInput" value="qwen2.5-coder:1.5b-instruct" aria-label="Ollama model" style="background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:4px 8px;width:195px;font-family:JetBrains Mono,monospace;font-size:11px" />
-          <button type="button" class="sec-btn" id="ollamaConnectBtn">Connect</button>
-          <span id="ollamaStatusText">Offline default (zero server required).</span>
-        </div>
-
-        <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
-
-        <div class="chat-chips" id="chatChips" aria-label="Quick prompts"></div>
-
-        <div class="chat-input-row">
-          <textarea id="chatInput" spellcheck="false" placeholder="Paste code or ask 'Fix it', 'What happens at 100,000 users?', 'Explain like I am 10'…" aria-label="Chat message input"></textarea>
-          <button type="button" class="run-btn" id="chatSendBtn">Send →</button>
-        </div>
-
-        <div class="chat-hint-bar">
-          <span>Runs CliffNet + CliffLM locally in-browser — zero API keys, zero data sent to servers.</span>
-          <span class="mono">Enter to send · Shift+Enter newline</span>
-        </div>
+  <main class="wrap" id="top">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="eyebrow"><span class="eyebrow-dot"></span><span id="heroEyebrow">100% OFFLINE · ZERO SERVER · ZERO API KEYS</span></div>
+      <h1>Offline AI that finds the <span class="grad">cliff</span><br/>before your code falls off it.</h1>
+      <p class="hero-sub">
+        Two neural models run locally right inside your browser: <strong>CliffNet</strong> learns scaling exponents
+        (<span class="mono">α</span>, <span class="mono">β</span>, SLA breaking point <span class="mono">N*</span>)
+        and <strong>CliffLM</strong> streams <span class="mono">&lt;think&gt;…&lt;/think&gt; &lt;answer&gt;…&lt;/answer&gt;</span> reasoning with line-level attention heatmaps.
+      </p>
+      <div class="hero-ctas">
+        <a href="#console" class="btn-primary">Launch Live Console ↓</a>
+        <a href="#tools" data-open-tab="chat" class="btn-ghost">Open AI Chat</a>
+        <a href="https://github.com/tarang18/cliffnet-ai" target="_blank" rel="noopener noreferrer" class="btn-ghost">Star on GitHub ↗</a>
+      </div>
+      <div class="hero-facts">
+        <span><strong>0 bytes</strong> uploaded</span>
+        <span><strong>5.62 ms</strong> p95 offline latency</span>
+        <span><strong>2 local models</strong> (47,840 total params)</span>
+        <span><strong>MIT</strong> open source · v4.2.0</span>
       </div>
     </section>
 
-    <!-- TAB 2: STUDIO -->
-    <section id="tab-studio" class="tab-panel">
-      <div class="card" id="plainCard" style="display:none;margin-bottom:14px;border-color:rgba(163,230,53,0.35)"></div>
+    <!-- CENTRAL ANALYSIS CONSOLE -->
+    <section class="block" id="console">
+      <div class="card" id="plainCard" style="display:none;margin-bottom:14px;border-color:var(--accent-border)"></div>
 
-      <div class="action-bar">
-        <input type="file" id="fileUploadInput" accept=".py,.js,.mjs,.ts,.java,.cpp,.cc,.c,.txt" style="display:none" />
-        <button type="button" class="sec-btn" id="uploadBtn">Upload File</button>
-        <button type="button" class="sec-btn" id="shareBtn">Copy Share Link</button>
-        <button type="button" class="sec-btn" id="dlJsonBtn">Download JSON</button>
-        <button type="button" class="sec-btn" id="dlSpeedscopeBtn">Export Speedscope</button>
-        <button type="button" class="sec-btn" id="dlPngBtn">Download PNG Card</button>
-      </div>
-
-      <div class="toolbar">
-        <div class="lang-pills" id="langRow">
-          <button type="button" class="pill lang-pill active" data-lang="python">Python (AST)</button>
-          <button type="button" class="pill lang-pill" data-lang="js">JavaScript</button>
-          <button type="button" class="pill lang-pill" data-lang="java">Java</button>
-          <button type="button" class="pill lang-pill" data-lang="cpp">C++</button>
+      <div class="console-shell">
+        <div class="console-chrome">
+          <div class="chrome-dots">
+            <span class="dot" style="background:#fb7185"></span>
+            <span class="dot" style="background:#f59e0b"></span>
+            <span class="dot" style="background:#34d399"></span>
+            <span class="mono" style="margin-left:8px;font-size:11.5px">cliffnet-studio · local inference</span>
+          </div>
+          <div class="chrome-actions">
+            <input type="file" id="fileUploadInput" accept=".py,.js,.mjs,.ts,.java,.cpp,.cc,.c,.txt" style="display:none" />
+            <button type="button" class="sec-btn" id="uploadBtn">Upload</button>
+            <button type="button" class="sec-btn" id="shareBtn">Share #s=</button>
+            <button type="button" class="sec-btn" id="dlJsonBtn">JSON</button>
+            <button type="button" class="sec-btn" id="dlSpeedscopeBtn">Speedscope</button>
+            <button type="button" class="sec-btn" id="dlPngBtn">PNG Card</button>
+            <div class="mode-toggle" role="group" aria-label="Explanation mode">
+              <button type="button" class="mode-btn active" data-mode="engineer">Engineer</button>
+              <button type="button" class="mode-btn" data-mode="plain">Plain English</button>
+            </div>
+          </div>
         </div>
-        <div class="presets" id="presetRow"></div>
-      </div>
 
-      <div class="grid">
-        <div>
-          <div class="card">
-            <div class="card-head">
-              <span class="card-title">Source Code (drag &amp; drop a file too!)</span>
-              <span class="mono" style="font-size:11px;color:var(--muted)" id="inferTime">— ms</span>
-            </div>
-            <textarea id="codeInput" spellcheck="false" aria-label="Source code input"></textarea>
-            <div class="run-row">
-              <span style="font-size:11.5px;color:var(--muted)">100% private — your code never leaves your browser.</span>
-              <button class="run-btn" id="runBtn" type="button">Analyze &amp; Reason →</button>
-            </div>
+        <div class="console-toolbar">
+          <div class="lang-pills" id="langRow">
+            <button type="button" class="pill lang-pill active" data-lang="python">Python (AST)</button>
+            <button type="button" class="pill lang-pill" data-lang="js">JavaScript</button>
+            <button type="button" class="pill lang-pill" data-lang="java">Java</button>
+            <button type="button" class="pill lang-pill" data-lang="cpp">C++</button>
           </div>
+          <div class="presets" id="presetRow"></div>
+        </div>
 
-          <div class="card" id="multiFuncCard" style="display:none">
-            <div class="card-head">
-              <span class="card-title">Multi-Function Ranker (Slowest → Fastest)</span>
-              <span style="font-size:10.5px;color:var(--muted)">Click to focus</span>
+        <div class="console-grid">
+          <!-- LEFT: Code Editor + Syntax-Highlighted Attention Heatmap -->
+          <div class="pane pane-left">
+            <div class="pane-bar">
+              <div class="pane-toggle" role="tablist" aria-label="Code pane view">
+                <button type="button" class="pane-toggle-btn active" data-pane="split">Split</button>
+                <button type="button" class="pane-toggle-btn" data-pane="heat">Heatmap</button>
+                <button type="button" class="pane-toggle-btn" data-pane="edit">Edit</button>
+              </div>
+              <span class="mono num" style="font-size:11px;color:var(--muted)" id="inferTime">— ms</span>
             </div>
-            <div id="multiFuncList"></div>
-          </div>
 
-          <div class="card">
-            <div class="card-head">
-              <span class="card-title">CliffLM Autoregressive Reasoning</span>
-              <span class="mono" style="font-size:10.5px;color:var(--cyan)" id="lmMeta">4-Head Causal Transformer</span>
-            </div>
-            <div class="lm-box mono" id="lmOutput">
-              <div class="lm-think"><span class="lm-tag think">&lt;think&gt;</span><span id="lmThinkText">Waiting for weights…</span></div>
-              <div class="lm-answer"><span class="lm-tag answer">&lt;answer&gt;</span><span id="lmAnswerText"></span></div>
-            </div>
-          </div>
+            <div id="codePaneBody" data-view="split">
+              <div id="codeEditorWrap">
+                <textarea id="codeInput" spellcheck="false" aria-label="Source code input"></textarea>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap">
+                  <span style="font-size:11px;color:var(--muted)">Drag &amp; drop a source file — runs 100% locally.</span>
+                  <button class="run-btn" id="runBtn" type="button">Analyze &amp; Reason →</button>
+                </div>
+              </div>
 
-          <div class="card">
-            <div class="card-head">
-              <span class="card-title">Attention Hotspot Heatmap</span>
-              <span style="font-size:11px;color:var(--muted)">Learned line attribution</span>
-            </div>
-            <div class="heat-view mono" id="heatView"></div>
-          </div>
-
-          <div class="card" id="autoFixCard" style="display:none">
-            <div class="card-head">
-              <span class="card-title">Before → After Auto-Optimizer</span>
-              <div style="display:flex;align-items:center;gap:8px">
-                <span class="risk-pill risk-low mono" id="speedupBadge">—</span>
-                <button type="button" class="sec-btn" id="applyFixBtn">Apply Fix</button>
+              <div id="heatWrap">
+                <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-bottom:5px">
+                  <span class="card-label" style="font-size:10px">Attention Hotspot Heatmap</span>
+                  <span>Red glow = dominant culprit line</span>
+                </div>
+                <div class="heat-view mono" id="heatView"></div>
               </div>
             </div>
-            <div id="fixNotes" style="font-size:12px;color:#cbd5e1;margin-bottom:8px"></div>
-            <div class="diff-box mono" id="diffBox"></div>
+
+            <div class="card" id="multiFuncCard" style="display:none;padding:12px;background:#06090e">
+              <div class="card-head" style="margin-bottom:6px">
+                <span class="card-label" style="font-size:10px">Multi-Function Ranker (Slowest → Fastest)</span>
+                <span style="font-size:10px;color:var(--muted)">Click to focus</span>
+              </div>
+              <div id="multiFuncList"></div>
+            </div>
           </div>
-        </div>
 
-        <div>
-          <div class="card">
-            <div class="card-head">
-              <span class="card-title">Predicted Scaling Law</span>
-              <span class="risk-pill risk-low" id="riskPill">—</span>
+          <!-- RIGHT: CliffLM Streaming Reasoning + Big-O Verdict Card -->
+          <div class="pane">
+            <div class="pane-bar">
+              <span class="card-label">CliffLM Autoregressive Reasoning Stream</span>
+              <span class="mono" style="font-size:10.5px;color:var(--accent)" id="lmMeta">4-Head Causal Transformer</span>
             </div>
 
-            <div class="kpis">
-              <div class="kpi"><div class="kpi-label">Big-O Class</div><div class="kpi-val mono" id="kpiBigO">—</div><div class="kpi-sub" id="kpiConf">—</div></div>
-              <div class="kpi"><div class="kpi-label">Runtime Exp <span style="text-transform:none">α</span></div><div class="kpi-val mono" style="color:var(--lime)" id="kpiAlpha">—</div><div class="kpi-sub mono" id="kpiAlphaBand">90% [—, —]</div></div>
-              <div class="kpi"><div class="kpi-label">Memory Exp <span style="text-transform:none">β</span></div><div class="kpi-val mono" style="color:var(--cyan)" id="kpiBeta">—</div><div class="kpi-sub mono" id="kpiBetaBand">90% [—, —]</div></div>
+            <div class="lm-box mono" id="lmOutput" aria-live="polite">
+              <div class="lm-think"><span class="lm-tag think">&lt;think&gt;</span><span id="lmThinkText">Initializing local weights…</span><span class="cursor-blink" aria-hidden="true"></span></div>
+              <div class="lm-answer"><span class="lm-tag answer">&lt;answer&gt;</span><span id="lmAnswerText"></span></div>
             </div>
 
-            <div class="trust-strip">
-              <div class="trust-cell"><span class="card-title" style="font-size:9.5px">Calibrated Conf.</span><strong class="mono" style="color:var(--emerald)" id="trustConf">—</strong></div>
-              <div class="trust-cell"><span class="card-title" style="font-size:9.5px">Entropy (Uncert.)</span><strong class="mono" id="trustEntropy">—</strong></div>
-              <div class="trust-cell"><span class="card-title" style="font-size:9.5px">Trust Tier</span><strong class="mono" id="trustTier">—</strong></div>
-            </div>
+            <div class="verdict-card">
+              <div class="verdict-top">
+                <div>
+                  <div class="card-label" style="font-size:9.5px;margin-bottom:4px">Predicted Big-O Verdict</div>
+                  <div class="verdict-big mono num" id="kpiBigO">—</div>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+                  <span class="risk-pill risk-low" id="riskPill">—</span>
+                  <span class="cliff-pill mono num" id="verdictCliffVal">N* ≈ —</span>
+                </div>
+              </div>
 
-            <div class="budget-row">
-              <span>Custom Budget Knee:</span>
-              <select id="budgetSelect" aria-label="Custom budget">
-                <option value="time|0.1|100ms">100 ms CPU</option>
-                <option value="time|0.5|500ms">500 ms CPU</option>
-                <option value="time|1.0|1s" selected>1 s CPU</option>
-                <option value="time|10.0|10s">10 s CPU</option>
-                <option value="memory|67108864|64MB">64 MB RAM</option>
-                <option value="memory|268435456|256MB">256 MB RAM</option>
-                <option value="memory|1073741824|1GB">1 GB RAM</option>
-              </select>
-              <strong class="mono" style="color:var(--lime)" id="budgetKneeOut">—</strong>
+              <div class="meter-grid">
+                <div class="meter-box">
+                  <div class="meter-head"><span>Calibrated Confidence</span><strong class="mono num" id="trustConf">—</strong></div>
+                  <div class="meter-track"><div class="meter-fill" id="confMeterFill" style="width:0%"></div></div>
+                </div>
+                <div class="meter-box">
+                  <div class="meter-head"><span>Entropy (Uncertainty)</span><strong class="mono num" id="trustEntropy">—</strong></div>
+                  <div class="meter-track"><div class="meter-fill ent" id="entropyMeterFill" style="width:0%"></div></div>
+                </div>
+              </div>
+
+              <div class="kpis-3">
+                <div class="kpi">
+                  <div class="kpi-label">Runtime Exp <span style="text-transform:none">α</span></div>
+                  <div class="kpi-val mono num" style="color:var(--accent)" id="kpiAlpha">—</div>
+                  <div class="kpi-sub mono num" id="kpiAlphaBand">[—, —] 90% CI</div>
+                </div>
+                <div class="kpi">
+                  <div class="kpi-label">Memory Exp <span style="text-transform:none">β</span></div>
+                  <div class="kpi-val mono num" style="color:var(--accent-2)" id="kpiBeta">—</div>
+                  <div class="kpi-sub mono num" id="kpiBetaBand">[—, —] 90% CI</div>
+                </div>
+                <div class="kpi">
+                  <div class="kpi-label">Trust Tier</div>
+                  <div class="kpi-val mono" id="trustTier">—</div>
+                  <div class="kpi-sub mono num" id="kpiConf">—</div>
+                </div>
+              </div>
+
+              <div class="cliffs" id="cliffsRow"></div>
             </div>
 
             <div class="sim-box">
-              <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted)">
-                <span>REAL-WORLD SCALE SIMULATOR</span>
-                <strong class="mono" style="color:var(--ink)" id="simNLabel">10,000 items</strong>
+              <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted)">
+                <span class="card-label" style="font-size:9.5px">Interactive Scale Simulator</span>
+                <strong class="mono num" style="color:var(--ink)" id="simNLabel">10,000 items</strong>
               </div>
               <input type="range" id="scaleSlider" min="1" max="6" step="0.05" value="4" aria-label="Input size simulator" />
               <div class="sim-stats">
-                <span>Est. Time: <strong class="mono" id="simTime">—</strong></span>
-                <span>Est. RAM: <strong class="mono" id="simMem">—</strong></span>
+                <span>Time: <strong class="mono num" id="simTime">—</strong></span>
+                <span>RAM: <strong class="mono num" id="simMem">—</strong></span>
                 <strong id="simMood">—</strong>
               </div>
-              <div class="budget-row" style="margin:9px 0 0;border-top:1px solid var(--line);padding-top:8px">
-                <span>Illustrative Cloud Est.:</span>
-                <select id="reqPerDaySelect" aria-label="Requests per day">
-                  <option value="1000">1K req/day</option>
-                  <option value="10000">10K req/day</option>
-                  <option value="100000" selected>100K req/day</option>
-                  <option value="1000000">1M req/day</option>
+              <div class="budget-row">
+                <span>Budget Knee:</span>
+                <select id="budgetSelect" aria-label="Custom budget">
+                  <option value="time|0.1|100ms">100 ms CPU</option>
+                  <option value="time|0.5|500ms">500 ms CPU</option>
+                  <option value="time|1.0|1s" selected>1 s CPU</option>
+                  <option value="time|10.0|10s">10 s CPU</option>
+                  <option value="memory|67108864|64MB">64 MB RAM</option>
+                  <option value="memory|268435456|256MB">256 MB RAM</option>
+                  <option value="memory|1073741824|1GB">1 GB RAM</option>
                 </select>
-                <strong class="mono" id="simCostOut">—</strong>
+                <strong class="mono num" style="color:var(--accent)" id="budgetKneeOut">—</strong>
+                <span style="margin-left:auto">Cloud est.:</span>
+                <select id="reqPerDaySelect" aria-label="Requests per day">
+                  <option value="1000">1K/d</option>
+                  <option value="10000">10K/d</option>
+                  <option value="100000" selected>100K/d</option>
+                  <option value="1000000">1M/d</option>
+                </select>
+                <strong class="mono num" id="simCostOut">—</strong>
               </div>
             </div>
-
-            <div class="card-title" style="margin-bottom:7px">Timeout Cliffs (Predicted Input Size N*)</div>
-            <div class="cliffs" id="cliffsRow"></div>
-
-            <div class="card-title" style="margin-bottom:6px">Log-Log Runtime Curve (with 90% Interval)</div>
-            <div class="chart-box" id="chartBox"></div>
-            <div class="cal-row">
-              <span>Calibrate for your CPU:</span>
-              <label>α <input type="number" step="0.05" id="calAlpha" placeholder="auto" /></label>
-              <label>log₁₀(c) <input type="number" step="0.1" id="calLogC" placeholder="auto" /></label>
-              <button type="button" class="sec-btn" id="calResetBtn">Reset</button>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-head">
-              <span class="card-title">Static Complexity Metrics</span>
-              <span class="mono" style="font-size:10.5px;color:var(--muted)">McCabe · Cognitive · MI</span>
-            </div>
-            <div class="metrics4" id="staticMetrics"></div>
-          </div>
-
-          <div class="card">
-            <div class="card-title">Class Probabilities (Temperature-Scaled)</div>
-            <div class="bars" id="probBars"></div>
-            <div class="card-title" style="margin-top:14px;margin-bottom:7px">Actionable Optimization Hints</div>
-            <div class="hints" id="hintsBox"></div>
-          </div>
-
-          <div class="card">
-            <div class="card-head">
-              <span class="card-title">Strict v4 Output Contract JSON</span>
-              <div style="display:flex;gap:7px;align-items:center">
-                <span class="badge lime" id="abstainBadge">VALID SCHEMA</span>
-                <button type="button" class="sec-btn" id="copyJsonBtn">Copy JSON</button>
-              </div>
-            </div>
-            <details>
-              <summary>Inspect JSON contract (output_schema.json)</summary>
-              <pre class="code-block" id="contractJsonPre" style="margin-top:8px;max-height:240px"></pre>
-            </details>
           </div>
         </div>
       </div>
-    </section>
 
-    <!-- TAB 2: COMPARE A VS B -->
-    <section id="tab-compare" class="tab-panel">
-      <div class="card" style="margin-bottom:14px">
-        <div class="card-head">
-          <span class="card-title">Compare Two Implementations Side-by-Side</span>
-          <div style="display:flex;gap:8px;align-items:center">
-            <select id="cmpLang" aria-label="Compare language" style="background:#06090e;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px">
-              <option value="python">Python</option>
-              <option value="js">JavaScript</option>
-              <option value="java">Java</option>
-              <option value="cpp">C++</option>
-            </select>
-            <button type="button" class="run-btn" id="cmpBtn">Compare A vs B →</button>
-          </div>
-        </div>
-        <div class="grid-2">
-          <div>
-            <div class="card-title" style="margin-bottom:6px;color:var(--coral)">Version A (Before / Slow)</div>
-            <textarea class="cmp-area" id="cmpA" spellcheck="false" aria-label="Version A code"></textarea>
-          </div>
-          <div>
-            <div class="card-title" style="margin-bottom:6px;color:var(--cyan)">Version B (After / Candidate)</div>
-            <textarea class="cmp-area" id="cmpB" spellcheck="false" aria-label="Version B code"></textarea>
-          </div>
-        </div>
-      </div>
-      <div class="kpis" id="cmpSummary"></div>
-      <div class="card">
-        <div class="card-title" style="margin-bottom:8px">Log-Log Runtime Overlay</div>
-        <div class="chart-box" id="cmpChart"></div>
-      </div>
-    </section>
-
-    <!-- TAB 4: CI GATE & CLI -->
-    <section id="tab-ci" class="tab-panel">
-      <div class="grid-2">
+      <!-- ANALYTICS ROW: LOG-LOG CURVE + PROBABILITIES + STATIC METRICS -->
+      <div class="analytics-grid">
         <div class="card">
           <div class="card-head">
-            <span class="card-title">Local CLI, SARIF &amp; Pytest Helper</span>
-            <button type="button" class="sec-btn" id="copyCliBtn">Copy</button>
+            <span class="card-label">Log-Log Runtime Curve · 90% Prediction Band &amp; Timeout Cliff N*</span>
+            <span class="mono" style="font-size:10.5px;color:#fda4af">● red marker = 1s SLA cliff</span>
+          </div>
+          <div class="chart-box" id="chartBox"></div>
+          <div class="cal-row">
+            <span>Host CPU self-calibration:</span>
+            <label><span style="text-transform:none">α</span> <input type="number" step="0.05" id="calAlpha" placeholder="auto" /></label>
+            <label>log₁₀(c) <input type="number" step="0.1" id="calLogC" placeholder="auto" /></label>
+            <button type="button" class="sec-btn" id="calResetBtn">Reset</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-label">Big-O Class Probabilities</span>
+            <span class="mono" style="font-size:10px;color:var(--muted)">Temp-scaled</span>
+          </div>
+          <div class="bars" id="probBars"></div>
+
+          <div class="card-label" style="margin-top:16px;font-size:10px">Static Complexity Metrics</div>
+          <div class="metrics4" id="staticMetrics"></div>
+        </div>
+      </div>
+
+      <!-- HINTS & AUTO-FIX DIFF -->
+      <div class="grid-2 hints-fix-grid" style="margin-top:16px">
+        <div class="card">
+          <div class="card-head"><span class="card-label">Actionable Optimization Hints</span></div>
+          <div class="hints" id="hintsBox"></div>
+        </div>
+
+        <div class="card" id="autoFixCard" style="display:none">
+          <div class="card-head">
+            <span class="card-label">Before → After Auto-Optimizer Diff</span>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="risk-pill risk-low mono" id="speedupBadge">—</span>
+              <button type="button" class="sec-btn" id="applyFixBtn">Apply Fix</button>
+            </div>
+          </div>
+          <div id="fixNotes" style="font-size:12px;color:#cbd5e1;margin-bottom:8px"></div>
+          <div class="diff-box mono" id="diffBox"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURES BENTO GRID -->
+    <section class="block" id="features">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Architecture</div>
+          <h2 class="sec-title">Built like an observability suite, small enough for your browser.</h2>
+          <p class="sec-sub">Every prediction runs from pinned, reproducible artifacts with zero network dependency.</p>
+        </div>
+      </div>
+      <div class="feat-grid">
+        <div class="feat-card">
+          <div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="14 7 21 7 21 14"/></svg></div>
+          <h3>Scaling-Law Neural Net</h3>
+          <p>Learns runtime exponent <span class="mono">α</span> and memory exponent <span class="mono">β</span> with split-conformal 90% prediction intervals and exact SLA cliff solving (<span class="mono">N*</span>).</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+          <h3>CliffLM Reasoning</h3>
+          <p>A 4-head causal autoregressive Transformer (39,933 params) that streams structured <span class="mono">&lt;think&gt;</span> and <span class="mono">&lt;answer&gt;</span> explanations completely offline.</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg></div>
+          <h3>Attention Heatmap</h3>
+          <p>Supervised line-level pooling lights up the exact source line driving quadratic or exponential growth — backed by Python <span class="mono">sys.monitoring</span> &amp; <span class="mono">tracemalloc</span>.</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+          <h3>Trust &amp; Calibration</h3>
+          <p>Temperature-scaled probabilities, normalized Shannon entropy, OOD centroid distance, Trust Tiers, and explicit <span class="mono">abstain: true</span> when uncertain.</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m14.7 6.3 3 3-9.4 9.4-4 1 1-4z"/><path d="m18 2 4 4"/></svg></div>
+          <h3>Optimization Hints &amp; Auto-Fix</h3>
+          <p>Detects <span class="mono">in list</span>, <span class="mono">pop(0)</span>, string <span class="mono">+=</span>, and unmemoized recursion — generating safe unified diffs and projected speedup multipliers.</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></div>
+          <h3>Local Repo Scanner</h3>
+          <p>CI gates, SARIF 2.1.0 Code Scanning, Speedscope 0.1.0 flamegraphs, sticky PR bot comments, baseline diffing, pytest assertions &amp; VS Code CodeLens.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE POWER TOOLS: AI CHAT | COMPARE A VS B | STRICT JSON -->
+    <section class="block" id="tools">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Interactive Workspace</div>
+          <h2 class="sec-title">AI Chat, A/B Compare &amp; Strict JSON Contract</h2>
+        </div>
+      </div>
+
+      <div class="tab-bar" role="tablist">
+        <button class="tab-btn active" type="button" data-tab="chat">AI Chat</button>
+        <button class="tab-btn" type="button" data-tab="compare">Compare A vs B</button>
+        <button class="tab-btn" type="button" data-tab="json">Strict v4 JSON</button>
+      </div>
+
+      <!-- AI CHAT -->
+      <div id="tab-chat" class="tab-panel active">
+        <div class="card chat-shell">
+          <div class="chat-topbar">
+            <div>
+              <div class="card-label" style="color:var(--accent)">CliffNet Offline Chatbot</div>
+              <div style="font-size:12px;color:var(--muted)">Ask why code is slow, estimate cloud cost, export Speedscope, or paste any snippet.</div>
+            </div>
+            <div class="chat-actions">
+              <button type="button" class="sec-btn" id="chatOllamaToggle">Local LLM: Off</button>
+              <button type="button" class="sec-btn" id="chatAttachStudioBtn">Attach Console Code</button>
+              <button type="button" class="sec-btn" id="chatOpenStudioBtn">Jump to Console ↑</button>
+              <button type="button" class="sec-btn" id="chatExportBtn">Export .md</button>
+              <button type="button" class="sec-btn" id="chatNewBtn">New Chat</button>
+            </div>
+          </div>
+
+          <div id="chatOllamaBar" style="display:none;flex-wrap:wrap;gap:8px;align-items:center;padding:9px 11px;background:#06090e;border:1px solid var(--line);border-radius:10px;font-size:11.5px;color:var(--muted)">
+            <span>Optional loopback Ollama:</span>
+            <input id="ollamaUrlInput" value="http://127.0.0.1:11434" aria-label="Ollama URL" style="background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:4px 8px;width:190px;font-family:JetBrains Mono,monospace;font-size:11px" />
+            <input id="ollamaModelInput" value="qwen2.5-coder:1.5b-instruct" aria-label="Ollama model" style="background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:4px 8px;width:195px;font-family:JetBrains Mono,monospace;font-size:11px" />
+            <button type="button" class="sec-btn" id="ollamaConnectBtn">Connect</button>
+            <span id="ollamaStatusText">Offline default (zero server required).</span>
+          </div>
+
+          <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
+          <div class="chat-chips" id="chatChips" aria-label="Quick prompts"></div>
+          <div class="chat-input-row">
+            <textarea id="chatInput" spellcheck="false" placeholder="Paste code or ask 'Fix it', 'What happens at 100,000 users?', 'Explain like I am 10'…" aria-label="Chat message input"></textarea>
+            <button type="button" class="run-btn" id="chatSendBtn">Send →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- COMPARE A VS B -->
+      <div id="tab-compare" class="tab-panel">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-label">Side-by-Side Implementation Benchmark</span>
+            <div style="display:flex;gap:8px;align-items:center">
+              <select id="cmpLang" aria-label="Compare language" style="background:#06090e;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px">
+                <option value="python">Python</option>
+                <option value="js">JavaScript</option>
+                <option value="java">Java</option>
+                <option value="cpp">C++</option>
+              </select>
+              <button type="button" class="run-btn" id="cmpBtn">Compare A vs B →</button>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <div class="card-label" style="margin-bottom:6px;color:var(--coral)">Version A (Before / Slow)</div>
+              <textarea class="cmp-area" id="cmpA" spellcheck="false" aria-label="Version A code"></textarea>
+            </div>
+            <div>
+              <div class="card-label" style="margin-bottom:6px;color:var(--accent)">Version B (After / Candidate)</div>
+              <textarea class="cmp-area" id="cmpB" spellcheck="false" aria-label="Version B code"></textarea>
+            </div>
+          </div>
+          <div class="kpis-3" id="cmpSummary" style="margin-top:14px"></div>
+          <div class="chart-box" id="cmpChart" style="margin-top:12px"></div>
+        </div>
+      </div>
+
+      <!-- STRICT V4 JSON CONTRACT -->
+      <div id="tab-json" class="tab-panel">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-label">Draft 2020-12 Output Contract (config/output_schema.json)</span>
+            <div style="display:flex;gap:8px;align-items:center">
+              <span class="risk-pill risk-low mono" id="abstainBadge">VALID SCHEMA</span>
+              <button type="button" class="sec-btn" id="copyJsonBtn">Copy JSON</button>
+            </div>
+          </div>
+          <pre class="code-block" id="contractJsonPre" style="max-height:360px"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLI & CI GATE SECTION -->
+    <section class="block" id="cli">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Distribution &amp; Automation</div>
+          <h2 class="sec-title">Run locally, block regressions in CI, inspect in VS Code.</h2>
+        </div>
+      </div>
+
+      <div class="ci-shell">
+        <div class="ci-tabs">
+          <div class="ci-tab-group" role="tablist">
+            <button type="button" class="ci-tab-btn active" data-citab="cli">CLI Commands</button>
+            <button type="button" class="ci-tab-btn" data-citab="gha">GitHub Actions PR Gate</button>
+            <button type="button" class="ci-tab-btn" data-citab="hooks">Pre-Commit &amp; Pytest</button>
+            <button type="button" class="ci-tab-btn" data-citab="badge">README Badge</button>
+          </div>
+          <span class="mono" style="font-size:11px;color:var(--muted)">MIT · CPU-only · Python 3.11+</span>
+        </div>
+
+        <div class="ci-pane active" id="ci-pane-cli">
+          <div style="display:flex;justify-content:flex-end;margin-bottom:8px">
+            <button type="button" class="sec-btn" id="copyCliBtn" data-copy-target="cliBlock">Copy Commands</button>
           </div>
           <pre class="code-block" id="cliBlock">git clone https://github.com/tarang18/cliffnet-ai.git
-cd cliffnet-ai
-pip install -r requirements.txt
+cd cliffnet-ai && pip install -r requirements.txt
 
-# v4 strict JSON contract output (CPU-only, offline)
-python -m src.cli path/to/file.py --func f --n-arg n --budget 1s
-
-# Regenerate all v4 dataset & ablation results (Python 3.12+)
-python scripts/reproduce.py --seed 42
-
-# v2 Auto-Fix Diff + CI gate + SARIF + Speedscope + HTML Explorer + PR Baseline
+# Analyze with auto-fix unified diff &amp; CliffLM reasoning
 python -m cliffnet.cli path/to/file.py --diff-fix
-python -m cliffnet.cli --scan src/ --fail-above O(n^2) --format sarif &gt; cliffnet.sarif
-python -m cliffnet.cli --scan src/ --format speedscope &gt; repo.speedscope.json
-python -m cliffnet.cli --scan src/ --export-html report.html
-python -m cliffnet.cli --scan src/ --save-baseline results/baseline.json --append-history results/history.jsonl
-python -m cliffnet.cli --scan src/ --compare-baseline results/baseline.json --fail-on-regression
-python -m cliffnet.cli --scan src/ --fix-all-preview
 
-# Opt-in native C vs Python &amp; GIL/thread contention check (Python 3.12+)
-python -m src.cli file.py --func f --n-arg n --profile-native --profile-threads 4 --sample-n 500</pre>
+# Fail CI if any file exceeds O(n^2) (also supports --format sarif|speedscope|markdown)
+python -m cliffnet.cli --scan src/ --fail-above "O(n^2)"
+
+# Print host CPU self-calibration snippet
+python -m cliffnet.cli --calibrate-snippet
+
+# v4 strict JSON contract + Speedscope flamegraph + opt-in native/GIL profiling
+python -m src.cli path/to/file.py --func f --n-arg n --budget 1s
+python -m src.cli path/to/file.py --func f --n-arg n --format speedscope &gt; blame.speedscope.json
+python -m src.cli path/to/file.py --func f --n-arg n --profile-native --profile-threads 4 --sample-n 1000</pre>
         </div>
-        <div class="card">
-          <div class="card-head">
-            <span class="card-title">GitHub Actions PR Gate (with SARIF Annotations)</span>
-            <button type="button" class="sec-btn" id="copyGhaBtn">Copy</button>
+
+        <div class="ci-pane" id="ci-pane-gha">
+          <div style="display:flex;justify-content:flex-end;margin-bottom:8px">
+            <button type="button" class="sec-btn" id="copyGhaBtn" data-copy-target="ghaBlock">Copy YAML</button>
           </div>
           <pre class="code-block" id="ghaBlock">name: CliffNet Complexity Gate
 on: [pull_request]
 permissions:
-  security-events: write
   contents: read
+  pull-requests: write
+  security-events: write
 jobs:
   complexity:
     runs-on: ubuntu-latest
@@ -526,83 +1218,95 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install numpy
-      - run: python -m cliffnet.cli --scan src/ --fail-above O(n^2) --format sarif &gt; cliffnet.sarif
+      - run: python -m cliffnet.cli --scan src/ --fail-above "O(n^2)" --format sarif &gt; cliffnet.sarif
       - uses: github/codeql-action/upload-sarif@v3
-        if: always()
+        if: always() &amp;&amp; hashFiles('cliffnet.sarif') != ''
         with:
           sarif_file: cliffnet.sarif</pre>
         </div>
-      </div>
 
-      <div class="grid-2" style="margin-top:14px">
-        <div class="card">
-          <div class="card-head">
-            <span class="card-title">Pre-Commit Hook (<span style="text-transform:none">.pre-commit-hooks.yaml</span>)</span>
+        <div class="ci-pane" id="ci-pane-hooks">
+          <div style="display:flex;justify-content:flex-end;margin-bottom:8px">
+            <button type="button" class="sec-btn" data-copy-target="hooksBlock">Copy Snippet</button>
           </div>
-          <pre class="code-block">repos:
+          <pre class="code-block" id="hooksBlock"># .pre-commit-config.yaml (multi-file safe!)
+repos:
   - repo: https://github.com/tarang18/cliffnet-ai
     rev: main
     hooks:
-      - id: cliffnet-complexity-gate</pre>
-        </div>
-        <div class="card">
-          <div class="card-head">
-            <span class="card-title">Hosting, VS Code Extension &amp; PR Bot</span>
-          </div>
-          <p style="font-size:12.5px;color:#cbd5e1;margin:0 0 8px">
-            <strong>Live now:</strong> GitHub Pages CDN (<code class="chat-inline">tarang18.github.io/cliffnet-ai</code>) · Optional Vercel API (<code class="chat-inline">vercel.json</code> + <code class="chat-inline">api/chat.js</code>).
-          </p>
-          <p style="font-size:12.5px;color:#cbd5e1;margin:0 0 8px">
-            <strong>VS Code Extension:</strong> <code class="chat-inline">vscode-cliffnet/</code> (inline Big-O CodeLens, hover knee, warnings).
-          </p>
-          <p style="font-size:12.5px;color:#cbd5e1;margin:0">
-            <strong>GitHub PR Bot:</strong> <code class="chat-inline">.github/workflows/cliffnet-pr-bot.yml</code> posts sticky regression tables on PRs via <code class="chat-inline">GITHUB_TOKEN</code>.
-          </p>
-        </div>
-      </div>
+      - id: cliffnet-complexity-gate
 
-      <div class="card" style="margin-top:14px">
-        <div class="card-head">
-          <span class="card-title">README Badge Generator (Shields.io)</span>
-          <button type="button" class="sec-btn" id="copyBadgeBtn">Copy Markdown</button>
+# pytest assertion (Python 3.12+ sys.monitoring oracle)
+from src.pytest_helper import assert_complexity
+assert_complexity(my_fn, {"kind": "list_int", "size_param": "arr", "scale": "poly"}, max_time="O(n log n)")</pre>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
-          <select id="badgeClassSelect" aria-label="Badge complexity class" style="background:#06090e;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px">
-            <option>O(1)</option>
-            <option>O(log n)</option>
-            <option>O(n)</option>
-            <option selected>O(n log n)</option>
-            <option>O(n^2)</option>
-            <option>O(n^3)</option>
-          </select>
-          <label style="font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="badgePassChk" checked /> Passing</label>
-          <img id="badgePreviewImg" alt="CliffNet complexity badge preview" height="20" />
+
+        <div class="ci-pane" id="ci-pane-badge">
+          <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:10px">
+            <select id="badgeClassSelect" aria-label="Badge complexity class" style="background:#06090e;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px">
+              <option>O(1)</option>
+              <option>O(log n)</option>
+              <option>O(n)</option>
+              <option selected>O(n log n)</option>
+              <option>O(n^2)</option>
+              <option>O(n^3)</option>
+            </select>
+            <label style="font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="badgePassChk" checked /> Passing</label>
+            <img id="badgePreviewImg" alt="CliffNet complexity badge preview" height="20" />
+            <button type="button" class="sec-btn" id="copyBadgeBtn" style="margin-left:auto">Copy Markdown</button>
+          </div>
+          <pre class="code-block" id="badgeMdOut"></pre>
         </div>
-        <pre class="code-block" id="badgeMdOut" style="margin-top:10px"></pre>
       </div>
     </section>
 
-    <!-- TAB 4: BENCHMARKS & MODEL CARD -->
-    <section id="tab-bench" class="tab-panel">
-      <div class="card">
-        <div class="card-head">
-          <span class="card-title">Live Verified Benchmarks (<span style="text-transform:none">results_v4.json + report_v2.json</span>)</span>
-          <span class="mono" style="font-size:11px;color:var(--lime)" id="benchGradBadge">—</span>
+    <!-- BENCHMARKS STRIP (LIVE FROM report_v2.json + lm_report.json + results_v4.json) -->
+    <section class="block" id="benchmarks">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Verified Benchmarks</div>
+          <h2 class="sec-title">Live results loaded straight from <span class="mono" style="font-size:0.8em">report_v2.json</span> &amp; <span class="mono" style="font-size:0.8em">results_v4.json</span></h2>
         </div>
-        <div id="benchContent" style="font-size:13px;color:#cbd5e1">Loading verified benchmark results…</div>
+        <span class="mono" style="font-size:11px;color:var(--accent)" id="benchGradBadge">Loading gradient check…</span>
+      </div>
+
+      <div class="bench-strip" id="benchKpiStrip">
+        <div class="bstat"><div class="bstat-k">MAE (α) · ID</div><div class="skel"></div></div>
+        <div class="bstat"><div class="bstat-k">R² (α) · ID</div><div class="skel"></div></div>
+        <div class="bstat"><div class="bstat-k">Big-O Acc · ID</div><div class="skel"></div></div>
+        <div class="bstat"><div class="bstat-k">Hotspot ±1 ln</div><div class="skel"></div></div>
+        <div class="bstat"><div class="bstat-k">ECE Calib.</div><div class="skel"></div></div>
+        <div class="bstat"><div class="bstat-k">CliffLM Exact</div><div class="skel"></div></div>
+        <div class="bstat"><div class="bstat-k">v4 All@1</div><div class="skel"></div></div>
+        <div class="bstat"><div class="bstat-k">v4 p95 Latency</div><div class="skel"></div></div>
+      </div>
+
+      <div class="card">
+        <details>
+          <summary>Expand full ablation tables (v4 held-out repos + v2 ID/OOD + Risk–Coverage SVG)</summary>
+          <div id="benchContent" style="font-size:13px;color:#cbd5e1;margin-top:12px">Loading verified benchmark results…</div>
+        </details>
         <div id="historyChartBox"></div>
       </div>
     </section>
 
+    <!-- FOOTER -->
     <footer>
-      CliffNet AI v4.0 &amp; CliffLM v1.0 — MIT Licensed · Open Source ·
-      <a href="https://github.com/tarang18/cliffnet-ai">tarang18/cliffnet-ai</a>
-      · Runs 100% in your browser — zero server, zero tracking, zero API keys.
+      <div class="foot-row">
+        <span>Cite as <a href="https://tarang18.github.io/cliffnet-ai/">tarang18.github.io/cliffnet-ai</a></span>
+        <a href="https://github.com/tarang18/cliffnet-ai" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        <a href="./repo_report.html">Repo Complexity Explorer</a>
+        <a href="https://github.com/tarang18/cliffnet-ai/releases/tag/v4.2.0" target="_blank" rel="noopener noreferrer">v4.2.0 Release</a>
+        <span>MIT License · © 2026 tarang18</span>
+      </div>
+      <div class="privacy-pill">✈ runs locally — your code never leaves your machine</div>
     </footer>
-  </div>
+  </main>
+
   <div id="toastBanner" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=5"></script>
-  <script src="./extras.js?v=5"></script>
-  <script src="./chat.js?v=5"></script>
+  <script src="./app.js?v=6"></script>
+  <script src="./extras.js?v=6"></script>
+  <script src="./chat.js?v=6"></script>
+  <script src="./redesign.js?v=6"></script>
 </body>
 </html>

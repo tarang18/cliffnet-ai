@@ -3,6 +3,10 @@
   const PRESETS = {
     python: [
       {
+        label: 'Triple Nested Loop (O(n³))',
+        code: `def triples(arr):\n    n = len(arr)\n    total = 0\n    for i in range(n):\n        for j in range(n):\n            for k in range(n):\n                total += (arr[i] + arr[j] + arr[k]) & 1\n    return total`
+      },
+      {
         label: 'Hidden `in list` Trap',
         code: `def dedup(items):\n    seen = []\n    for x in items:\n        if x not in seen:\n            seen.append(x)\n    return len(seen)`
       },
@@ -25,10 +29,6 @@
       {
         label: 'Binary Search',
         code: `def search(arr):\n    lo, hi = 0, len(arr) - 1\n    target = arr[-1] + 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if arr[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return lo`
-      },
-      {
-        label: 'Triple Nested Loop',
-        code: `def triples(arr):\n    n = len(arr)\n    total = 0\n    for i in range(n):\n        for j in range(n):\n            for k in range(n):\n                total += (arr[i] + arr[j] + arr[k]) & 1\n    return total`
       }
     ],
     js: [
@@ -471,24 +471,69 @@
   const fmtN = (v) => v === null ? 'No cliff' : v >= 1e9 ? (v / 1e9).toFixed(1) + 'B' : v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(1) + 'K' : String(v);
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+  function highlightCode(raw) {
+    // Safe placeholder-based highlighter (escapes all HTML first — zero XSS)
+    const tokens = [];
+    const stash = (cls, txt) => {
+      const id = `\x00T${tokens.length}\x00`;
+      tokens.push(`<span class="${cls}">${esc(txt)}</span>`);
+      return id;
+    };
+    let s = String(raw || '');
+    s = s.replace(/(#.*$|\/\/.*$)/gm, (m) => stash('tok-cm', m));
+    s = s.replace(/(['"])(?:\\.|(?!\1).)*\1/g, (m) => stash('tok-str', m));
+    s = s.replace(/\b(def|return|for|while|if|elif|else|in|not|and|or|from|import|as|const|let|var|function|new|class|int|void|public|private|auto|true|false|True|False|None|null)\b/g, (m) => stash('tok-kw', m));
+    s = s.replace(/\b(range|len|set|list|dict|deque|sorted|sum|min|max|lru_cache|print|ArrayList|HashSet|vector|unordered_set)\b/g, (m) => stash('tok-fn', m));
+    s = s.replace(/\b\d+(?:\.\d+)?\b/g, (m) => stash('tok-num', m));
+    s = esc(s);
+    return s.replace(/\x00T(\d+)\x00/g, (_, idx) => tokens[Number(idx)] || '');
+  }
+
   function renderCurveSvg(alpha, loA, hiA, logC) {
-    const W = 440, H = 165, padL = 48, padR = 16, padT = 16, padB = 26;
-    const logNs = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
+    const W = 620, H = 250, padL = 58, padR = 44, padT = 22, padB = 34;
+    const logNs = [1, 1.4, 1.8, 2.2, 2.6, 3, 3.4, 3.8, 4.2, 4.6, 5];
     const yMin = -3, yMax = 4;
     const xP = (lx) => padL + ((lx - 1) / 4) * (W - padL - padR);
     const yP = (ly) => H - padB - ((Math.max(yMin, Math.min(yMax, ly)) - yMin) / (yMax - yMin)) * (H - padT - padB);
     const upper = logNs.map((lx) => `${xP(lx).toFixed(1)},${yP(logC + hiA * lx).toFixed(1)}`);
     const lower = [...logNs].reverse().map((lx) => `${xP(lx).toFixed(1)},${yP(logC + loA * lx).toFixed(1)}`);
     const mid = logNs.map((lx) => `${xP(lx).toFixed(1)},${yP(logC + alpha * lx).toFixed(1)}`).join(' ');
-    return `<svg viewBox="0 0 ${W} ${H}" width="100%">
-      <line x1="${padL}" y1="${yP(-1)}" x2="${W - padR}" y2="${yP(-1)}" stroke="#f59e0b" stroke-dasharray="4 4" stroke-opacity="0.6"/>
-      <text x="${padL - 5}" y="${yP(-1) + 3}" text-anchor="end" fill="#f59e0b" font-size="9" font-family="JetBrains Mono">100ms</text>
-      <line x1="${padL}" y1="${yP(0)}" x2="${W - padR}" y2="${yP(0)}" stroke="#fb7185" stroke-dasharray="4 4" stroke-opacity="0.7"/>
-      <text x="${padL - 5}" y="${yP(0) + 3}" text-anchor="end" fill="#fb7185" font-size="9" font-family="JetBrains Mono">1s SLA</text>
-      <polygon points="${upper.concat(lower).join(' ')}" fill="rgba(163,230,53,0.18)"/>
-      <polyline points="${mid}" fill="none" stroke="#a3e635" stroke-width="2.5" stroke-linecap="round"/>
-      ${[1,2,3,4,5].map((lx) => `<text x="${xP(lx)}" y="${H - 7}" text-anchor="middle" fill="#8ea1b7" font-size="9.5" font-family="JetBrains Mono">10^${lx}</text>`).join('')}
-      <text x="${W - padR}" y="${padT}" text-anchor="end" fill="#8ea1b7" font-size="9">Input size N →</text>
+    const n1s = cliffN(alpha, logC, 1.0);
+    const lxCliff = n1s !== null ? Math.log10(Math.max(1, n1s)) : null;
+    const showCliff = lxCliff !== null && lxCliff >= 1.0 && lxCliff <= 5.0;
+    const cx = showCliff ? xP(lxCliff) : 0;
+    const cy = yP(0);
+    const yTicks = [[-2, '10 ms'], [-1, '100 ms'], [0, '1 s SLA'], [1, '10 s'], [3, '17 min']];
+    const gridH = yTicks.map(([v, lbl]) => {
+      const yy = yP(v).toFixed(1);
+      const isSla = v === 0;
+      const isWarn = v === -1;
+      return `<line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="${isSla ? '#fb7185' : isWarn ? '#f59e0b' : 'rgba(148,163,184,0.12)'}" stroke-width="${isSla ? 1.4 : 1}" ${isSla || isWarn ? 'stroke-dasharray="5 5"' : ''}/>
+        <text x="${padL - 8}" y="${(yP(v) + 3.5).toFixed(1)}" text-anchor="end" fill="${isSla ? '#fb7185' : isWarn ? '#f59e0b' : '#7c8ea6'}" font-size="10" font-family="JetBrains Mono,monospace">${lbl}</text>`;
+    }).join('');
+    const gridV = [1, 2, 3, 4, 5].map((lx) => {
+      const xx = xP(lx).toFixed(1);
+      return `<line x1="${xx}" y1="${padT}" x2="${xx}" y2="${H - padB}" stroke="rgba(148,163,184,0.09)"/>
+        <text x="${xx}" y="${H - 12}" text-anchor="middle" fill="#7c8ea6" font-size="10" font-family="JetBrains Mono,monospace">10^${lx}</text>`;
+    }).join('');
+    const cliffMarker = showCliff
+      ? `<line x1="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${H - padB}" stroke="#fb7185" stroke-dasharray="3 4" stroke-opacity="0.75"/>
+         <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="12" fill="rgba(251,113,133,0.22)" class="cliff-pulse"/>
+         <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5.5" fill="#fb7185" stroke="#07090d" stroke-width="2"/>
+         <g transform="translate(${Math.min(W - 140, Math.max(padL + 6, cx - 50)).toFixed(1)}, ${(cy - 30).toFixed(1)})">
+           <rect width="108" height="22" rx="6" fill="#2a0f18" stroke="#fb7185" stroke-opacity="0.7"/>
+           <text x="54" y="14.5" text-anchor="middle" fill="#fda4af" font-size="10" font-weight="700" font-family="JetBrains Mono,monospace">CLIFF N*=${fmtN(n1s)}</text>
+         </g>`
+      : (n1s !== null && lxCliff > 5.0
+          ? `<text x="${W - padR}" y="${padT + 2}" text-anchor="end" fill="#34d399" font-size="10" font-family="JetBrains Mono,monospace">1s CLIFF N* ≈ ${fmtN(n1s)} (beyond 10⁵)</text>`
+          : '');
+    return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Log-log runtime scaling curve">
+      ${gridH}${gridV}
+      <polygon points="${upper.concat(lower).join(' ')}" fill="var(--accent-soft)"/>
+      <polyline points="${mid}" fill="none" stroke="var(--accent)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+      ${cliffMarker}
+      <text x="${W - 4}" y="${H - 12}" text-anchor="end" fill="#7c8ea6" font-size="9.5" font-family="JetBrains Mono,monospace">N →</text>
+      <text x="${padL}" y="${padT - 7}" fill="var(--accent)" font-size="9.5" font-weight="700" font-family="JetBrains Mono,monospace">Predicted runtime + 90% conformal band</text>
     </svg>`;
   }
 
@@ -546,18 +591,26 @@
     const clean = (arr) => arr.join(' ').replace(/ \./g, '.').replace(/ ,/g, ',').trim();
     streamTokens(clean(tArr), clean(aArr));
 
-    document.getElementById('inferTime').textContent = `${dt.toFixed(2)} ms (CliffNet + CliffLM)`;
-    document.getElementById('kpiBigO').textContent = out.bigO;
+    document.getElementById('inferTime').textContent = `${dt.toFixed(2)} ms · local`;
+    const bigODisp = out.bigO.replace('^2', '²').replace('^3', '³');
+    document.getElementById('kpiBigO').textContent = bigODisp;
     document.getElementById('kpiConf').textContent = `${(out.conf * 100).toFixed(1)}% calibrated`;
+    const confBar = document.getElementById('confMeterFill');
+    if (confBar) confBar.style.width = `${Math.max(4, Math.min(100, out.conf * 100)).toFixed(1)}%`;
     document.getElementById('kpiAlpha').textContent = alpha.toFixed(2);
-    document.getElementById('kpiAlphaBand').textContent = `90% [${loA.toFixed(2)}, ${hiA.toFixed(2)}]`;
+    document.getElementById('kpiAlphaBand').textContent = `[${loA.toFixed(2)}, ${hiA.toFixed(2)}] 90% CI`;
     document.getElementById('kpiBeta').textContent = out.beta.toFixed(2);
-    document.getElementById('kpiBetaBand').textContent = `90% [${loB.toFixed(2)}, ${hiB.toFixed(2)}]`;
+    document.getElementById('kpiBetaBand').textContent = `[${loB.toFixed(2)}, ${hiB.toFixed(2)}] 90% CI`;
     document.getElementById('trustConf').textContent = `${(out.conf * 100).toFixed(1)}%`;
     document.getElementById('trustEntropy').textContent = out.entropy.toFixed(2);
+    const entFill = document.getElementById('entropyMeterFill');
+    if (entFill) entFill.style.width = `${Math.max(4, Math.min(100, out.entropy * 100)).toFixed(1)}%`;
     const tt = document.getElementById('trustTier');
     tt.textContent = out.trust.toUpperCase();
     tt.style.color = out.trust === 'high' ? 'var(--emerald)' : out.trust === 'moderate' ? 'var(--amber)' : 'var(--coral)';
+    const n1sCliff = cliffN(alpha, logC, 1.0);
+    const cliffChip = document.getElementById('verdictCliffVal');
+    if (cliffChip) cliffChip.textContent = n1sCliff === null ? 'No cliff' : `N* ≈ ${fmtN(n1sCliff)}`;
 
     const rp = document.getElementById('riskPill');
     rp.className = `risk-pill risk-${risk}`;
@@ -598,10 +651,13 @@
     ext.lineNos.forEach((ln, i) => { ls[ln] = (ls[ln] || 0) + out.attn[i]; });
     const maxS = Math.max(0.01, ...Object.values(ls));
     document.getElementById('heatView').innerHTML = code.split('\n').map((txt, idx) => {
-      const ln = idx + 1, sc = ls[ln] || 0, a = Math.min(0.42, (sc / maxS) * 0.42);
-      return `<div class="heat-line" style="background:rgba(163,230,53,${a.toFixed(3)})">
-        <span class="heat-ln">${ln}</span><span class="heat-pct">${sc > 0.005 ? (sc * 100).toFixed(1) + '%' : ''}</span>
-        <span class="heat-code">${esc(txt || ' ')}</span></div>`;
+      const ln = idx + 1, sc = ls[ln] || 0, ratio = sc / maxS, a = Math.min(0.32, ratio * 0.32);
+      const hot = ratio >= 0.72 && sc > 0.05;
+      const bg = hot ? `rgba(251,113,133,${(a * 0.9).toFixed(3)})` : `rgba(var(--accent-rgb),${a.toFixed(3)})`;
+      const edge = hot ? 'border-left:2.5px solid #fb7185;' : sc > 0.05 ? 'border-left:2.5px solid rgba(var(--accent-rgb),0.55);' : 'border-left:2.5px solid transparent;';
+      return `<div class="heat-line" style="background:${bg};${edge}">
+        <span class="heat-ln">${ln}</span><span class="heat-pct" style="${hot ? 'color:#fda4af' : ''}">${sc > 0.005 ? (sc * 100).toFixed(1) + '%' : ''}</span>
+        <span class="heat-code">${highlightCode(txt || ' ')}</span></div>`;
     }).join('');
 
     document.getElementById('hintsBox').innerHTML = ext.hints.length > 0
@@ -653,6 +709,21 @@
       const [rRes, lRes, v4Res] = await Promise.all([fetch('./report_v2.json'), fetch('./lm_report.json'), fetch('./results_v4.json')]);
       const r = await rRes.json(), lm = await lRes.json();
       const v4 = v4Res.ok ? await v4Res.json() : null;
+      const strip = document.getElementById('benchKpiStrip');
+      if (strip) {
+        const idF = r.in_distribution_test.CliffNet_Full;
+        const gbdt = v4 && Array.isArray(v4.rows) ? v4.rows.find((x) => x.model === 'gbdt_ast_probe') : null;
+        strip.innerHTML = [
+          ['MAE (α) · ID', idF.mae_alpha, 'CliffNet v2'],
+          ['R² (α) · ID', idF.r2_alpha, 'Fit quality'],
+          ['Big-O Acc · ID', `${(idF.big_o_acc * 100).toFixed(1)}%`, `n=${idF.n} held-out`],
+          ['Hotspot ±1 ln', `${(idF.hotspot_top1_pm1 * 100).toFixed(1)}%`, 'Attention blame'],
+          ['ECE Calib.', `${r.conformal_calibration.ece_before} → ${r.conformal_calibration.ece_after}`, `T=${r.conformal_calibration.temperature}`],
+          ['CliffLM Exact', `${(lm.val_exact_match * 100).toFixed(1)}%`, `${lm.parameters.toLocaleString()} params`],
+          ['v4 All@1', gbdt ? gbdt.all_at_1.toFixed(3) : '—', 'Unseen repos'],
+          ['v4 p95 Latency', gbdt ? `${gbdt.latency_p95_ms.toFixed(2)} ms` : '—', 'CPU-only offline'],
+        ].map(([k, v, s]) => `<div class="bstat"><div class="bstat-k">${esc(k)}</div><div class="bstat-v mono">${esc(v)}</div><div class="bstat-s">${esc(s)}</div></div>`).join('');
+      }
       document.getElementById('benchGradBadge').textContent = `Grad Check: ${r.grad_check_max_rel_err.toExponential(2)} | LM: ${lm.grad_check_max_rel_err.toExponential(2)}`;
       const mkRows = (obj) => Object.entries(obj).map(([k, v]) => `<tr><td class="mono">${k}</td><td>${v.mae_alpha ?? '—'}</td><td>${v.r2_alpha ?? '—'}</td><td>${v.mae_beta ?? '—'}</td><td>${v.big_o_acc != null ? (v.big_o_acc * 100).toFixed(1) + '%' : '—'}</td><td>${v.hotspot_top1_pm1 != null ? (v.hotspot_top1_pm1 * 100).toFixed(1) + '%' : '—'}</td></tr>`).join('');
       let v4Html = '';
