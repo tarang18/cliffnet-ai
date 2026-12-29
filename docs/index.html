@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="./site.css?v=9" />
+<link rel="stylesheet" href="./site.css?v=10" />
 </head>
 <body data-mode="offline">
 <script>
@@ -30,7 +30,11 @@
 </script>
 
 <a class="skip" href="#main">Skip to content</a>
-<div class="backdrop" aria-hidden="true"></div>
+<div class="backdrop" aria-hidden="true">
+  <canvas id="bgCanvas"></canvas>
+  <div class="aura aura-1"></div>
+  <div class="aura aura-2"></div>
+</div>
 
 <!-- ───────────────────────────── header ───────────────────────────── -->
 <header class="site-header" id="top">
@@ -72,7 +76,7 @@
   <!-- ───────────────────────────── hero ───────────────────────────── -->
   <section class="hero" aria-labelledby="heroTitle">
     <div class="wrap">
-      <p class="eyebrow">
+      <p class="eyebrow rise">
         <span class="pulse" aria-hidden="true"></span>
         <b>CliffNet v2.0</b> + <b>CliffLM v1.0</b>
         <span class="dot">/</span>pure-NumPy
@@ -81,7 +85,7 @@
         <span class="cloud-slot"><span class="badge">ONLINE</span> cloud add-ons on</span>
       </p>
 
-      <div class="hero-grid">
+      <div class="hero-grid rise d1">
         <h1 id="heroTitle">Offline AI that finds the <span class="cliff">cliff</span> before your code falls off it.</h1>
 
         <div class="hero-side">
@@ -99,7 +103,7 @@
         </div>
       </div>
 
-      <div class="hero-facts">
+      <div class="hero-facts rise d2">
         <div class="fact"><b id="factParams">47,840</b><span>parameters · CliffNet 7,907 + CliffLM 39,933</span></div>
         <div class="fact"><b><em>0</em></b><span>servers, API keys or telemetry</span></div>
         <div class="fact"><b id="factAcc">100<em>%</em></b><span>Big-O accuracy on 62 held-out programs</span></div>
@@ -111,7 +115,7 @@
   <!-- ───────────────────────────── console ───────────────────────────── -->
   <section class="section" id="console" aria-labelledby="consoleTitle">
     <div class="wrap">
-      <div class="sec-head">
+      <div class="sec-head reveal">
         <div class="sec-title">
           <span class="kicker">01 · Analysis console</span>
           <h2 id="consoleTitle">Watch the scaling law form — then watch it argued.</h2>
@@ -120,7 +124,7 @@
         <div class="sec-meta"><span><i></i>2 models in-process</span><span>0 network calls</span></div>
       </div>
 
-      <div class="console" id="consoleEl">
+      <div class="console reveal" id="consoleEl">
         <div class="console-bar">
           <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
           <span class="console-title"><b>cliffnet</b> · browser studio</span>
@@ -215,7 +219,7 @@
       </div>
 
       <!-- prediction strip -->
-      <div class="pred-grid">
+      <div class="pred-grid reveal">
         <section class="card" aria-labelledby="chartTitle">
           <div class="card-head">
             <span class="card-title" id="chartTitle">Log-log runtime curve · <b>90% prediction band</b></span>
@@ -255,7 +259,7 @@
   <!-- ───────────────────────────── features ───────────────────────────── -->
   <section class="section" id="features" aria-labelledby="featuresTitle">
     <div class="wrap">
-      <div class="sec-head">
+      <div class="sec-head reveal">
         <div class="sec-title">
           <span class="kicker">02 · Under the hood</span>
           <h2 id="featuresTitle">Big-O is not a label to guess. It is a law to fit.</h2>
@@ -264,7 +268,7 @@
         <div class="sec-meta"><span><i></i>runs in any browser</span><span>and on your CLI</span></div>
       </div>
 
-      <div class="features">
+      <div class="features reveal">
         <article class="feature">
           <span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16"></path><path d="M7 16c3.5-.6 5-4.2 7-7s2.6-2.6 4-3"></path><circle cx="18" cy="6" r="1.4" fill="currentColor" stroke="none"></circle></svg></span>
           <h3>Scaling-Law Neural Net</h3>
@@ -313,7 +317,7 @@
   <!-- ───────────────────────────── CLI & CI ───────────────────────────── -->
   <section class="section" id="cli" aria-labelledby="cliTitle">
     <div class="wrap">
-      <div class="sec-head">
+      <div class="sec-head reveal">
         <div class="sec-title">
           <span class="kicker">03 · CLI &amp; CI</span>
           <h2 id="cliTitle">The same gate, from your terminal to every pull request.</h2>
@@ -322,7 +326,7 @@
         <div class="sec-meta"><span><i></i>Python 3.11+</span><span>stdlib + NumPy only</span></div>
       </div>
 
-      <div class="cli-grid">
+      <div class="cli-grid reveal">
         <div class="card flush">
           <div class="tabs" id="cliTabs" role="tablist" aria-label="CLI and CI examples">
             <button type="button" class="tab" role="tab" data-cli="fix" aria-selected="true">Review &amp; auto-fix</button>
@@ -357,7 +361,7 @@
   <!-- ───────────────────────────── benchmarks ───────────────────────────── -->
   <section class="section" id="benchmarks" aria-labelledby="benchTitle">
     <div class="wrap">
-      <div class="sec-head">
+      <div class="sec-head reveal">
         <div class="sec-title">
           <span class="kicker">04 · Verified numbers</span>
           <h2 id="benchTitle">Every figure here is reproducible from the repo.</h2>
@@ -366,7 +370,7 @@
         <div class="bench-status ok" id="benchStatus" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span><span id="benchStatusText">loading · report_v2.json</span></div>
       </div>
 
-      <div class="bench" id="benchGrid" aria-busy="true"></div>
+      <div class="bench reveal" id="benchGrid" aria-busy="true"></div>
 
       <div class="bench-foot">
         <span>dataset <b>490 programs · 39 families</b></span>
@@ -458,6 +462,6 @@
   </div>
 </aside>
 
-<script src="./app.js?v=9"></script>
+<script src="./app.js?v=10"></script>
 </body>
 </html>

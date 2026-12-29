@@ -496,7 +496,7 @@
       const subW = 86;
       const subX = leftSide ? tx - subW + 6 : tx - 6;
       const subY = Math.min(H - pB - 18, cy + 8);
-      cliffG = `<g class="cliff-g"><line x1="${cx.toFixed(1)}" x2="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" y2="${H - pB}" stroke="var(--red)" stroke-width="1" stroke-dasharray="2 4" opacity=".75"></line><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="13" fill="var(--red)" opacity=".15"></circle><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5" fill="var(--red)" stroke="#0a0f14" stroke-width="1.6"></circle><rect x="${pillX.toFixed(1)}" y="${pillY.toFixed(1)}" width="${pillW.toFixed(1)}" height="19" rx="4" fill="#0b1116" fill-opacity="0.94" stroke="rgba(242,109,109,0.5)" stroke-width="0.9"></rect><text class="cliff-t1" x="${tx.toFixed(1)}" y="${(pillY + 13.5).toFixed(1)}" text-anchor="${anchor}">${lbl}</text><rect x="${subX.toFixed(1)}" y="${subY.toFixed(1)}" width="${subW}" height="15" rx="3" fill="#0b1116" fill-opacity="0.88"></rect><text class="cliff-t2" x="${tx.toFixed(1)}" y="${(subY + 11).toFixed(1)}" text-anchor="${anchor}">timeout cliff</text></g>`;
+      cliffG = `<g class="cliff-g"><line x1="${cx.toFixed(1)}" x2="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" y2="${H - pB}" stroke="var(--red)" stroke-width="1" stroke-dasharray="2 4" opacity=".75"></line><circle class="cliff-halo" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="10" fill="none" stroke="var(--red)" stroke-width="1.6" opacity=".45"></circle><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="13" fill="var(--red)" opacity=".15"></circle><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5" fill="var(--red)" stroke="#0a0f14" stroke-width="1.6"></circle><rect x="${pillX.toFixed(1)}" y="${pillY.toFixed(1)}" width="${pillW.toFixed(1)}" height="19" rx="4" fill="#0b1116" fill-opacity="0.94" stroke="rgba(242,109,109,0.5)" stroke-width="0.9"></rect><text class="cliff-t1" x="${tx.toFixed(1)}" y="${(pillY + 13.5).toFixed(1)}" text-anchor="${anchor}">${lbl}</text><rect x="${subX.toFixed(1)}" y="${subY.toFixed(1)}" width="${subW}" height="15" rx="3" fill="#0b1116" fill-opacity="0.88"></rect><text class="cliff-t2" x="${tx.toFixed(1)}" y="${(subY + 11).toFixed(1)}" text-anchor="${anchor}">timeout cliff</text></g>`;
     }
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Log-log runtime curve for ${esc(fileName)} with a 90 percent prediction band and a timeout cliff at N*"><defs><clipPath id="plotClip"><rect x="${pL}" y="${pT}" width="${W - pL - pR}" height="${H - pT - pB}" rx="4"></rect></clipPath></defs>${yLines}${xLines}<text class="axis-text axis-cap" x="${pL - 10}" y="15" text-anchor="end">time</text><text class="axis-text axis-cap" x="${W - pR}" y="${H - 1}" text-anchor="end">input size N →</text>${sloLine}<g clip-path="url(#plotClip)"><polygon class="band" points="${upper.concat(lower).join(' ')}"></polygon><polyline class="curve" points="${mid}"></polyline></g>${cliffG}</svg>`;
   }
@@ -505,18 +505,31 @@
     if (streamTimer) clearInterval(streamTimer);
     const tEl = document.getElementById('thinkText');
     const aEl = document.getElementById('answerText');
-    if (tEl) tEl.textContent = '';
+    if (tEl) tEl.innerHTML = '<span class="stream-caret"></span>';
     if (aEl) aEl.textContent = '';
     const tWords = thinkStr ? thinkStr.split(' ') : [];
     const aWords = ansStr ? ansStr.split(' ') : [];
     const all = [...tWords.map((w) => ['t', w]), ...aWords.map((w) => ['a', w])];
+    let tBuilt = '', aBuilt = '';
     let i = 0;
     streamTimer = setInterval(() => {
-      if (i >= all.length) { clearInterval(streamTimer); streamTimer = null; return; }
+      if (i >= all.length) {
+        if (tEl) tEl.textContent = tBuilt;
+        if (aEl) aEl.textContent = aBuilt;
+        clearInterval(streamTimer);
+        streamTimer = null;
+        return;
+      }
       const [kind, w] = all[i++];
-      if (kind === 't' && tEl) tEl.textContent += (tEl.textContent ? ' ' : '') + w;
-      else if (aEl) aEl.textContent += (aEl.textContent ? ' ' : '') + w;
-    }, 20);
+      if (kind === 't') {
+        tBuilt += (tBuilt ? ' ' : '') + w;
+        if (tEl) tEl.innerHTML = esc(tBuilt) + '<span class="stream-caret"></span>';
+      } else {
+        if (tEl) tEl.textContent = tBuilt;
+        aBuilt += (aBuilt ? ' ' : '') + w;
+        if (aEl) aEl.innerHTML = esc(aBuilt) + '<span class="stream-caret"></span>';
+      }
+    }, 22);
   }
 
   function analyzeAndRender() {
@@ -540,9 +553,9 @@
     document.getElementById('srcNote').textContent = `Python · ${code.split('\n').length} lines · AST encoder`;
 
     const promptToks = buildLmPrompt({ ...out, alpha }, ext.hints, ext.hasMemo, ext.hasHalvingAny, risk);
-    document.getElementById('promptRow').innerHTML = promptToks.map((tk) => {
+    document.getElementById('promptRow').innerHTML = promptToks.map((tk, idx) => {
       const key = tk.startsWith('CLS_') || tk.startsWith('TRAP_') || tk.startsWith('ALP_');
-      return `<span class="ptok${key ? ' key' : ''}">${esc(tk)}</span>`;
+      return `<span class="ptok${key ? ' key' : ''}" style="animation-delay:${idx * 28}ms">${esc(tk)}</span>`;
     }).join('');
     const genToks = lmGenerate(promptToks, 44);
     let mode = null; const tArr = [], aArr = [];
@@ -587,8 +600,8 @@
     const maxS = Math.max(0.01, ...Object.values(ls));
     document.getElementById('codeBox').innerHTML = code.split('\n').map((txt, idx) => {
       const ln = idx + 1, sc = ls[ln] || 0, ratio = sc / maxS;
-      const cls = ratio >= 0.85 && sc > 0.08 ? 'code-row hot hot-top' : (ratio >= 0.6 && sc > 0.05 ? 'code-row hot' : 'code-row');
-      return `<div class="${cls}"><span class="pm"></span><span class="ln">${ln}</span><span class="src">${highlightCode(txt || ' ')}</span><span class="heat" title="attention share"><i style="width:${Math.round(ratio * 100)}%"></i></span><span class="hp">${Math.round(sc * 100)}%</span></div>`;
+      const cls = ratio >= 0.85 && sc > 0.08 ? 'code-row hot hot-top enter' : (ratio >= 0.6 && sc > 0.05 ? 'code-row hot enter' : 'code-row enter');
+      return `<div class="${cls}" style="animation-delay:${idx * 26}ms"><span class="pm"></span><span class="ln">${ln}</span><span class="src">${highlightCode(txt || ' ')}</span><span class="heat" title="attention share"><i style="width:${Math.round(ratio * 100)}%"></i></span><span class="hp">${Math.round(sc * 100)}%</span></div>`;
     }).join('');
 
     const b = BUDGETS[activeBudgetIdx] || BUDGETS[1];
@@ -734,7 +747,203 @@
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cloud?.setAttribute('aria-hidden', 'true'); });
   }
 
+  /* ---------- Live Animated Circuit Grid Canvas Background ---------- */
+  function startBackdropCanvas() {
+    const canvas = document.getElementById('bgCanvas');
+    if (!canvas) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const CELL = 52;
+    let W = 0, H = 0, DPR = 1, rafId = 0, paused = false;
+    const signals = [];
+    const motes = [];
+    let scanY = 0;
+
+    function getRgb() {
+      return document.body.dataset.mode === 'online' ? [167, 139, 250] : [93, 242, 168];
+    }
+
+    function resize() {
+      DPR = Math.min(2, window.devicePixelRatio || 1);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = Math.floor(W * DPR);
+      canvas.height = Math.floor(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+
+    function spawnSignal() {
+      const horiz = Math.random() < 0.55;
+      const dir = Math.random() < 0.5 ? 1 : -1;
+      const cols = Math.max(2, Math.floor(W / CELL));
+      const rows = Math.max(2, Math.floor(H / CELL));
+      return {
+        horiz,
+        dir,
+        x: horiz ? (dir > 0 ? -160 : W + 160) : (Math.floor(Math.random() * cols) * CELL),
+        y: horiz ? (Math.floor(Math.random() * rows) * CELL) : (dir > 0 ? -160 : H + 160),
+        len: 100 + Math.random() * 140,
+        speed: 58 + Math.random() * 88,
+        alpha: 0.25 + Math.random() * 0.35,
+      };
+    }
+
+    function spawnMote(randY) {
+      return {
+        x: Math.random() * (W || 1280),
+        y: randY ? Math.random() * (H || 800) : (H || 800) + 12,
+        r: 0.8 + Math.random() * 1.4,
+        vy: 8 + Math.random() * 16,
+        vx: (Math.random() - 0.5) * 6,
+        phase: Math.random() * Math.PI * 2,
+        alpha: 0.14 + Math.random() * 0.26,
+      };
+    }
+
+    resize();
+    for (let i = 0; i < 8; i++) {
+      const s = spawnSignal();
+      if (s.horiz) s.x = Math.random() * W; else s.y = Math.random() * H;
+      signals.push(s);
+    }
+    for (let i = 0; i < 34; i++) motes.push(spawnMote(true));
+
+    let last = performance.now();
+    function frame(now) {
+      if (paused) return;
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const [r, g, b] = getRgb();
+
+      ctx.clearRect(0, 0, W, H);
+
+      // Faint glowing grid node crosses
+      const cols = Math.ceil(W / CELL);
+      const rows = Math.ceil(H / CELL);
+      ctx.fillStyle = `rgba(${r},${g},${b},0.16)`;
+      for (let gx = 0; gx <= cols; gx++) {
+        for (let gy = 0; gy <= rows; gy++) {
+          const px = gx * CELL, py = gy * CELL;
+          const distScan = Math.abs(py - scanY);
+          if (distScan < 110) {
+            const boost = (1 - distScan / 110) * 0.34;
+            ctx.fillStyle = `rgba(${r},${g},${b},${(0.14 + boost).toFixed(3)})`;
+            ctx.fillRect(px - 1, py - 1, 2, 2);
+          } else if ((gx + gy) % 2 === 0) {
+            ctx.fillStyle = `rgba(${r},${g},${b},0.11)`;
+            ctx.fillRect(px - 0.75, py - 0.75, 1.5, 1.5);
+          }
+        }
+      }
+
+      // Slow ambient radar scan band gliding vertically
+      scanY += 34 * dt;
+      if (scanY > H + 180) scanY = -140;
+      const sg = ctx.createLinearGradient(0, scanY - 90, 0, scanY + 90);
+      sg.addColorStop(0, `rgba(${r},${g},${b},0)`);
+      sg.addColorStop(0.5, `rgba(${r},${g},${b},0.055)`);
+      sg.addColorStop(1, `rgba(${r},${g},${b},0)`);
+      ctx.fillStyle = sg;
+      ctx.fillRect(0, scanY - 90, W, 180);
+
+      // Traveling circuit signal pulses along grid lines
+      for (let i = 0; i < signals.length; i++) {
+        const s = signals[i];
+        if (s.horiz) {
+          s.x += s.dir * s.speed * dt;
+          const x0 = s.x - s.dir * s.len;
+          const grad = ctx.createLinearGradient(x0, s.y, s.x, s.y);
+          grad.addColorStop(0, `rgba(${r},${g},${b},0)`);
+          grad.addColorStop(1, `rgba(${r},${g},${b},${s.alpha.toFixed(3)})`);
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(x0, s.y + 0.5);
+          ctx.lineTo(s.x, s.y + 0.5);
+          ctx.stroke();
+          ctx.fillStyle = `rgba(${r},${g},${b},${Math.min(0.85, s.alpha + 0.25).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y + 0.5, 2, 0, Math.PI * 2);
+          ctx.fill();
+          if ((s.dir > 0 && s.x - s.len > W + 40) || (s.dir < 0 && s.x + s.len < -40)) signals[i] = spawnSignal();
+        } else {
+          s.y += s.dir * s.speed * dt;
+          const y0 = s.y - s.dir * s.len;
+          const grad = ctx.createLinearGradient(s.x, y0, s.x, s.y);
+          grad.addColorStop(0, `rgba(${r},${g},${b},0)`);
+          grad.addColorStop(1, `rgba(${r},${g},${b},${s.alpha.toFixed(3)})`);
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(s.x + 0.5, y0);
+          ctx.lineTo(s.x + 0.5, s.y);
+          ctx.stroke();
+          ctx.fillStyle = `rgba(${r},${g},${b},${Math.min(0.85, s.alpha + 0.25).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(s.x + 0.5, s.y, 2, 0, Math.PI * 2);
+          ctx.fill();
+          if ((s.dir > 0 && s.y - s.len > H + 40) || (s.dir < 0 && s.y + s.len < -40)) signals[i] = spawnSignal();
+        }
+      }
+
+      // Soft drifting ambient particles
+      for (let i = 0; i < motes.length; i++) {
+        const m = motes[i];
+        m.y -= m.vy * dt;
+        m.x += m.vx * dt + Math.sin(now * 0.0006 + m.phase) * 0.12;
+        const twinkle = 0.7 + 0.3 * Math.sin(now * 0.0018 + m.phase);
+        ctx.fillStyle = `rgba(${r},${g},${b},${(m.alpha * twinkle).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+        ctx.fill();
+        if (m.y < -12) motes[i] = spawnMote(false);
+      }
+
+      rafId = requestAnimationFrame(frame);
+    }
+
+    window.addEventListener('resize', resize, { passive: true });
+    document.addEventListener('visibilitychange', () => {
+      paused = document.hidden;
+      if (!paused) { last = performance.now(); rafId = requestAnimationFrame(frame); }
+      else cancelAnimationFrame(rafId);
+    });
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function setupScrollReveals() {
+    const els = Array.from(document.querySelectorAll('.reveal'));
+    const revealVisible = () => {
+      const vh = window.innerHeight || 800;
+      els.forEach((el) => {
+        if (!el.classList.contains('in') && el.getBoundingClientRect().top < vh + 24) {
+          el.classList.add('in');
+        }
+      });
+    };
+    if (!('IntersectionObserver' in window) || els.length === 0) {
+      els.forEach((el) => el.classList.add('in'));
+      return;
+    }
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.01, rootMargin: '0px 0px -12px 0px' });
+    els.forEach((el) => io.observe(el));
+    window.addEventListener('scroll', revealVisible, { passive: true });
+    window.addEventListener('hashchange', () => setTimeout(revealVisible, 60));
+    setTimeout(revealVisible, 200);
+  }
+
   async function init() {
+    startBackdropCanvas();
+    setupScrollReveals();
     setupModeToggle();
     let curCli = 'fix';
     const renderCli = (k) => {
