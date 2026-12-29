@@ -172,7 +172,7 @@
     const payload = {
       $schema: 'https://www.speedscope.app/file-format-schema.json',
       version: '0.1.0',
-      exporter: 'cliffnet-ai@4.2.0',
+      exporter: 'cliffnet-ai@4.3.0',
       name: 'cliffnet-blame',
       activeProfileIndex: 0,
       shared: { frames },

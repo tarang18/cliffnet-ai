@@ -12,9 +12,9 @@
 
 **Predict when any Python, JS, Java, or C++ function slows down, breaches your SLA budget (`N*`), and which exact line is guilty — 100% offline, zero API keys.**
 
-[![Try Live Studio](https://img.shields.io/badge/▶_Try_Live_AI_Chat_%26_Studio-a3e635?style=for-the-badge&logoColor=080c12)](https://tarang18.github.io/cliffnet-ai/)
+[![Try Live Studio](https://img.shields.io/badge/▶_Try_Live_Offline_Studio-5df2a8?style=for-the-badge&logoColor=05110b)](https://tarang18.github.io/cliffnet-ai/)
 [![Repo Explorer](https://img.shields.io/badge/📊_Repo_Complexity_Explorer-22d3ee?style=for-the-badge&logoColor=080c12)](https://tarang18.github.io/cliffnet-ai/repo_report.html)
-[![Release](https://img.shields.io/badge/Release-v4.2.0-34d399?style=for-the-badge)](https://github.com/tarang18/cliffnet-ai/releases)
+[![Release](https://img.shields.io/badge/Release-v4.3.0-34d399?style=for-the-badge)](https://github.com/tarang18/cliffnet-ai/releases)
 
 [![GitHub Stars](https://img.shields.io/github/stars/tarang18/cliffnet-ai?style=flat-square&color=a3e635)](https://github.com/tarang18/cliffnet-ai/stargazers)
 [![GitHub Forks](https://img.shields.io/github/forks/tarang18/cliffnet-ai?style=flat-square&color=22d3ee)](https://github.com/tarang18/cliffnet-ai/network/members)
@@ -66,22 +66,32 @@ def dedup(items):
 <table>
   <tr>
     <td width="50%" valign="top">
-      <a href="https://tarang18.github.io/cliffnet-ai/"><img src="assets/screenshot-chat.png" alt="CliffNet AI Interactive Chatbot" /></a>
-      <p align="center"><strong>1. Offline AI Chatbot</strong><br/>Paste code, get auto-fix diffs, plain-English ELI5 explanations, 100K-user forecasts, illustrative cloud cost &amp; optional local Ollama.</p>
+      <a href="https://tarang18.github.io/cliffnet-ai/"><img src="assets/screenshot-hero.png" alt="CliffNet AI Hero & Live Circuit Grid" /></a>
+      <p align="center"><strong>1. Live Offline Hero &amp; Circuit Canvas</strong><br/>Animated circuit-grid canvas, drifting aurora, geometric cliff-cut logo &amp; live <code>OFFLINE / ONLINE</code> theme toggle.</p>
     </td>
     <td width="50%" valign="top">
-      <a href="https://tarang18.github.io/cliffnet-ai/"><img src="assets/screenshot-studio.png" alt="CliffNet AI Studio & Multi-Function Ranker" /></a>
-      <p align="center"><strong>2. Studio &amp; Multi-Function Ranker</strong><br/>Paste a whole file to rank every function slowest → fastest, inspect <code>CliffLM &lt;think&gt;</code> traces, heatmaps &amp; SLA knees.</p>
+      <a href="https://tarang18.github.io/cliffnet-ai/"><img src="assets/screenshot-studio.png" alt="CliffNet AI Analysis Console & CliffLM Reasoning" /></a>
+      <p align="center"><strong>2. Analysis Console &amp; CliffLM Reasoning</strong><br/>Line-level attention heatmap, 4-head causal <code>&lt;think&gt; → &lt;answer&gt;</code> token stream, calibrated confidence, entropy &amp; trust tier.</p>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <a href="https://tarang18.github.io/cliffnet-ai/"><img src="assets/screenshot-compare.png" alt="CliffNet Compare A vs B" /></a>
-      <p align="center"><strong>3. Side-by-Side A/B Compare</strong><br/>Benchmark two implementations directly with projected speedup ratio and log-log runtime overlay.</p>
+      <a href="https://tarang18.github.io/cliffnet-ai/"><img src="assets/screenshot-pred.png" alt="Log-Log Runtime Curve & Big-O Probability Bars" /></a>
+      <p align="center"><strong>3. Scaling Curve &amp; Probability Distribution</strong><br/>Log-log runtime curve with 90% conformal band, <code>N*</code> timeout cliff marker &amp; temperature-scaled class probabilities.</p>
     </td>
     <td width="50%" valign="top">
-      <a href="https://tarang18.github.io/cliffnet-ai/"><img src="assets/screenshot-ci.png" alt="CliffNet CI Gate, SARIF, PR Bot & Badge Generator" /></a>
-      <p align="center"><strong>4. CI Gate, SARIF, PR Bot &amp; Badges</strong><br/>Drop-in GitHub Actions, Code Scanning SARIF 2.1.0, pre-commit hook, VS Code extension &amp; live Shields.io badge builder.</p>
+      <a href="https://tarang18.github.io/cliffnet-ai/"><img src="assets/screenshot-ci.png" alt="CLI Auto-Fix Diffs, Repo Gate & GitHub Actions" /></a>
+      <p align="center"><strong>4. CLI, Auto-Fix Diffs &amp; CI Gate</strong><br/>Tabbed <code>--diff-fix</code>, <code>--scan</code>, GitHub Actions YAML &amp; Python <code>3.12+</code> oracle snippets with one-click copy.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://tarang18.github.io/cliffnet-ai/"><img src="assets/screenshot-online.png" alt="Online Mode Toggle & Cloud Add-Ons Drawer" /></a>
+      <p align="center"><strong>5. Optional Online Mode (Violet Theme)</strong><br/>Shifts the live canvas &amp; UI accent to violet and opens the optional cloud add-ons panel while analysis stays local.</p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://tarang18.github.io/cliffnet-ai/"><img src="assets/screenshot-bench.png" alt="Live Verified Benchmarks from report_v2.json" /></a>
+      <p align="center"><strong>6. Live Verified Benchmarks</strong><br/>Fetches real metrics directly from <code>docs/report_v2.json</code> &amp; <code>docs/lm_report.json</code> (100% Big-O acc, 91.9% coverage).</p>
     </td>
   </tr>
 </table>
@@ -192,7 +202,7 @@ assert_complexity(my_fn, {"kind": "list_int", "size_param": "arr", "scale": "pol
 <summary><strong>Click to expand Architecture & Repository Layout</strong></summary>
 
 ```text
-assets/           # Banner, 1280x640 OG social preview card & real UI screenshots
+assets/           # Geometric cliff-cut logo (SVG/PNG), hero banner, OG card & live v4.3 UI screenshots
 src/              # v4.x empirical oracle, miners, GBDT/encoder/Qwen/Ollama, exporters, profilers & history
   oracle/         # Python >=3.12 sys.monitoring (LINE|JUMP) + tracemalloc + Lawson-Hanson NNLS
   data/           # 4-repo miner, 30 adversarial seeds, AST-hash dedup, repo-level split

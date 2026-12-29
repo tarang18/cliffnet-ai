@@ -167,7 +167,7 @@ def main() -> None:
                 "version": "2.1.0",
                 "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
                 "runs": [{
-                    "tool": {"driver": {"name": "CliffNet AI", "version": "4.2.0", "informationUri": "https://tarang18.github.io/cliffnet-ai/"}},
+                    "tool": {"driver": {"name": "CliffNet AI", "version": "4.3.0", "informationUri": "https://tarang18.github.io/cliffnet-ai/"}},
                     "results": [
                         {
                             "ruleId": f"cliffnet/{r['big_o']}",

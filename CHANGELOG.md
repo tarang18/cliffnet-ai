@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.3.0] — 2026-12-29
+### Added (Studio Redesign, Live Animated Canvas, Brand Mark & Node 24 CI)
+- **Live Browser Studio Redesign (`docs/index.html`, `docs/site.css`, `docs/app.js` `?v=10`)**: Full offline-first studio matching Linear/Grafana/Vercel aesthetics with interactive `triple_sum` / `dedup` / `drain` / `lower_bound` snippets, real in-browser `CliffNet v2` + `CliffLM v1` forward passes, log-log curve with 90% conformal band & `N*` cliff pill, temperature-scaled Big-O probability bars, tabbed CLI/CI reference, and live `report_v2.json` / `lm_report.json` benchmarks.
+- **Live Animated Circuit-Grid Background**: Fixed viewport stacking and added an interactive `#bgCanvas` layer (glowing grid nodes, traveling comet pulses, radar scan band, floating twinkling motes, drifting dual aurora) plus top-edge console beam sweep, staggered `.code-row.enter` / `.ptok` entrances, streaming caret, curve draw-in, red `N*` radar halo, and scroll reveals (respects `prefers-reduced-motion` and pauses when tab is hidden).
+- **`OFFLINE / ONLINE` Mode Toggle & Cloud Overlay**: Header toggle dynamically re-tints the entire live canvas, aurora, beams, and accents between mint (`#5df2a8`) and violet (`#a78bfa`), revealing the optional `#cloudPanel` drawer (`Model weight updates`, `Cloud sync of reports`, `Shareable analysis links`).
+- **Minimal Geometric Brand Identity**: Replaced the gradient chart icon with a crisp 2-path cliff-cut SVG mark (`logo.svg` matte tile + `logo-mark.svg` bare header/footer mark + 512×512 `logo.png`), and regenerated `assets/banner.png`, `assets/social-preview.png`, `docs/social-preview.png`, and all 6 README tour screenshots.
+- **Node 24-Native CI & Pages Pipelines**: Upgraded all GitHub Actions workflows to Node 24-native majors (`checkout@v7`, `setup-python@v7`, `setup-node@v7`, `configure-pages@v6`, `upload-pages-artifact@v5`, `deploy-pages@v5`, `github-script@v9`, `upload-sarif@v4`) with `docs/` relative asset link verification — 4/4 check runs green with `0` annotations.
+
 ## [4.2.0] — 2026-12-29
 ### Added (Full Competitive Roadmap + Extra Features)
 - **Speedscope 0.1.0 Exporter (`src/exporters.py`)**: Export flamegraphs from `src.cli --format speedscope`, `cliffnet.cli --format speedscope`, and one-click `Export Speedscope` in the live Studio.

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cliffnet-ai"
-version = "4.2.0"
+version = "4.3.0"
 description = "Offline Python asymptotic scaling, budget-knee & line-level blame predictor with sys.monitoring + tracemalloc oracle and pure-NumPy CliffLM reasoning."
 readme = "README.md"
 license = { text = "MIT" }

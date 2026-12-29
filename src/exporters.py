@@ -58,7 +58,7 @@ def contract_to_speedscope(contract: Dict[str, Any], *, profile_name: str = "cli
     return {
         "$schema": "https://www.speedscope.app/file-format-schema.json",
         "version": "0.1.0",
-        "exporter": "cliffnet-ai@4.2.0",
+        "exporter": "cliffnet-ai@4.3.0",
         "name": profile_name,
         "activeProfileIndex": 0,
         "shared": {"frames": frames},
@@ -97,7 +97,7 @@ def scan_results_to_speedscope(results: List[Dict[str, Any]], *, profile_name: s
     return {
         "$schema": "https://www.speedscope.app/file-format-schema.json",
         "version": "0.1.0",
-        "exporter": "cliffnet-ai@4.2.0",
+        "exporter": "cliffnet-ai@4.3.0",
         "name": profile_name,
         "activeProfileIndex": 0,
         "shared": {"frames": frames},
