@@ -14,10 +14,15 @@
     'Explain like I am 10',
     'Fix it & show speedup',
     'What happens at 100,000 users?',
+    'Estimate cloud cost at 100K req/day',
+    'Compare list vs set vs dict',
+    'Export Speedscope flamegraph',
+    'Generate README badge',
     'Which exact line is slow?',
     'Give me the strict JSON report',
     'How do I add this to GitHub CI?',
   ];
+  let ollamaCfg = { enabled: false, url: 'http://127.0.0.1:11434', model: 'qwen2.5-coder:1.5b-instruct' };
 
   function detectLang(code) {
     if (/\bfunction\s+\w+|const\s+\w+\s*=|\bconsole\.log|\.includes\(/.test(code)) return 'js';
@@ -137,7 +142,7 @@
       };
     }
 
-    if (/explain|non.?tech|10|simple|plain|beginner|eli5|bridge/.test(q)) {
+    if (/\b(explain|non.?tech|simple|plain|beginner|eli5|bridge)\b|(?:like\s+i.?m|am)\s+10\b/.test(q)) {
       const analogy =
         out.bigO === 'O(1)' ? 'It works like a light switch — flipping it takes the exact same split second whether you have 10 items or 1 million.' :
         out.bigO === 'O(log n)' ? 'It works like looking up a name in a sorted phone book by cutting the book in half each time — insanely fast even for millions of items.' :
@@ -154,7 +159,7 @@
       };
     }
 
-    if (/fix|optim|faster|refactor|speedup|improve|solve/.test(q)) {
+    if (/\b(fix|optim\w*|faster|refactor|speedup|improve|solve)\b/.test(q)) {
       if (fix.changed) {
         const after = eng.analyzeSnippet(fix.code, ctxLang);
         const sp = 10 ** Math.max(-2, Math.min(7, (out.log10_c + out.alpha * 4) - (after.out.log10_c + after.out.alpha * 4)));
@@ -194,7 +199,7 @@
       };
     }
 
-    if (/line|where|culprit|blame|hotspot|slow/.test(q)) {
+    if (/\b(line|where|culprit|blame|hotspot|slow)\b/.test(q)) {
       const top3 = Object.entries(ls).map(([ln, scv]) => [Number(ln), scv]).sort((a, b) => b[1] - a[1]).slice(0, 3);
       return {
         think: `Extracted supervised attention pooling weights across ${ext.lineNos.length} lines.`,
@@ -204,7 +209,7 @@
       };
     }
 
-    if (/json|schema|contract|api/.test(q)) {
+    if (/\b(json|schema|contract|api)\b/.test(q)) {
       const pre = document.getElementById('contractJsonPre');
       const rawJson = pre ? pre.textContent : '{}';
       return {
@@ -212,6 +217,61 @@
         text: `Here is the strict **v4 Output Contract JSON** (validated against \`config/output_schema.json\`):`,
         codeBlock: rawJson,
         meta: 'Strict JSON Contract',
+      };
+    }
+
+    if (/\b(cost|bill|aws|lambda|cloud|dollar|price|pricing)\b/.test(q)) {
+      const m = q.match(/(\d[\d,.]*)\s*([kKmM])?/);
+      let reqDay = 100000;
+      if (m) {
+        reqDay = parseFloat(m[1].replace(/,/g, '')) || 100000;
+        if ((m[2] || '').toLowerCase() === 'k') reqDay *= 1e3;
+        if ((m[2] || '').toLowerCase() === 'm') reqDay *= 1e6;
+      }
+      const sec10k = Math.min(900, Math.max(0.001, 10 ** (out.log10_c + out.alpha * 4)));
+      const costMo = reqDay * 30 * sec10k * 0.5 * 0.0000167;
+      let savingsLine = '';
+      if (fix.changed) {
+        const after = eng.analyzeSnippet(fix.code, ctxLang);
+        const secAfter = Math.min(900, Math.max(0.001, 10 ** (after.out.log10_c + after.out.alpha * 4)));
+        const afterMo = reqDay * 30 * secAfter * 0.5 * 0.0000167;
+        savingsLine = `\n• **After Auto-Fix (${after.out.bigO}):** ~$${afterMo.toFixed(2)}/mo (**saves ~$${Math.max(0, costMo - afterMo).toFixed(2)}/mo**)`;
+      }
+      return {
+        think: `Illustrative AWS Lambda estimate at ${reqDay.toLocaleString()} req/day, N=10,000, 512MB RAM, $0.0000167/GB-s.`,
+        text: `**Illustrative Cloud Compute Estimate** at **${reqDay.toLocaleString()} req/day** (N=10,000, 512MB Lambda-style):\n• **Current (${out.bigO}, ~${fmtTime(sec10k)}/call):** **~$${costMo.toFixed(2)}/mo**${savingsLine}\n\n*Note:* Indicative only — actual bills depend on CPU type, memory tier, cold starts, and real input distributions.`,
+        codeBlock: null,
+        meta: `Cloud Cost Est. · ${out.bigO}`,
+      };
+    }
+
+    if (/\b(speedscope|flamegraph|flame\s*graph|profile\s*json)\b/.test(q)) {
+      if (typeof window.__CLIFFNET_DOWNLOAD_SPEEDSCOPE__ === 'function') window.__CLIFFNET_DOWNLOAD_SPEEDSCOPE__();
+      return {
+        think: 'Triggered Speedscope 0.1.0 flamegraph JSON export for drag-and-drop into speedscope.app.',
+        text: `Exported **\`cliffnet-profile.speedscope.json\`**! Drag and drop it onto **https://www.speedscope.app/** for an interactive flamegraph.\n\nOr generate one offline from CLI:`,
+        codeBlock: `python -m src.cli file.py --func f --n-arg n --format speedscope > profile.speedscope.json\npython -m cliffnet.cli --scan src/ --format speedscope > repo.speedscope.json`,
+        meta: 'Speedscope 0.1.0 Export',
+      };
+    }
+
+    if (/\b(badge|shield|shields)\b/.test(q)) {
+      const col = ['O(1)', 'O(log n)', 'O(n)'].includes(out.bigO) ? 'a3e635' : out.bigO === 'O(n log n)' ? '22d3ee' : 'f59e0b';
+      const md = `[![CliffNet Complexity](https://img.shields.io/badge/CliffNet_Complexity-${encodeURIComponent(out.bigO)}-${col}.svg)](https://tarang18.github.io/cliffnet-ai/)`;
+      return {
+        think: `Generated Shields.io badge Markdown for ${out.bigO}.`,
+        text: `Paste this live **Shields.io badge** straight into your \`README.md\`:`,
+        codeBlock: md,
+        meta: `README Badge · ${out.bigO}`,
+      };
+    }
+
+    if (/list\s+vs\s+set|set\s+vs\s+dict|data\s*structure/.test(q)) {
+      return {
+        think: 'Static asymptotic lookup comparison for Python collections.',
+        text: `**Python Lookup & Front-Insert Cheatsheet:**\n• **\`x in list\`:** O(n) — scans item by item (turns loops into **O(n²)**!)\n• **\`x in set\` / \`x in dict\`:** O(1) average — hash table lookup\n• **\`list.pop(0)\` / \`list.insert(0, x)\`:** O(n) — shifts every element\n• **\`deque.popleft()\`:** O(1) — ring-buffer queue from \`collections.deque\`\n• **\`s += chunk\` in loop:** O(n²) copies — use \`parts.append(chunk)\` + \`''.join(parts)\``,
+        codeBlock: `from collections import deque\nseen = set()          # O(1) membership\nq = deque([1, 2, 3])  # O(1) popleft()`,
+        meta: 'Data Structure Guide',
       };
     }
 
@@ -278,7 +338,35 @@
     try { localStorage.setItem(STORE_KEY, JSON.stringify(history.slice(-40))); } catch {}
   }
 
-  function sendMessage(rawText) {
+  async function askLocalOllamaIfEnabled(text, fallbackReply) {
+    if (!ollamaCfg.enabled) return fallbackReply;
+    const okHost = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/i.test(ollamaCfg.url);
+    if (!okHost) return fallbackReply;
+    try {
+      const resp = await fetch(`${ollamaCfg.url.replace(/\/+$/, '')}/api/generate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: ollamaCfg.model,
+          prompt: `Be concise (max 5 sentences). Grounded analysis: ${fallbackReply.text}\n\nUser: ${text}\nCode:\n${ctxCode.slice(0, 3000)}`,
+          stream: false,
+        }),
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      if (data && data.response) {
+        return {
+          think: `Enhanced by local Ollama (${ollamaCfg.model} @ loopback) using grounded CliffNet analysis.`,
+          text: String(data.response).trim(),
+          codeBlock: fallbackReply.codeBlock,
+          meta: `Ollama (${ollamaCfg.model}) + CliffNet`,
+        };
+      }
+    } catch {}
+    return fallbackReply;
+  }
+
+  async function sendMessage(rawText) {
     const text = (rawText || '').trim();
     if (!text) return;
     history.push({ role: 'user', text });
@@ -286,10 +374,13 @@
     const inp = document.getElementById('chatInput');
     if (inp) inp.value = '';
 
-    const reply = buildReply(text);
+    const baseReply = buildReply(text);
     const botIdx = history.length;
-    history.push({ role: 'bot', think: reply.think, text: '', codeBlock: reply.codeBlock, meta: reply.meta });
+    history.push({ role: 'bot', think: baseReply.think, text: '', codeBlock: baseReply.codeBlock, meta: baseReply.meta });
     renderHistory();
+    const reply = await askLocalOllamaIfEnabled(text, baseReply);
+    history[botIdx].think = reply.think;
+    history[botIdx].meta = reply.meta;
 
     // Smooth word-streaming animation (feels like a real live LLM chat!)
     if (typingTimer) clearInterval(typingTimer);
@@ -376,5 +467,33 @@
       renderHistory();
     });
     document.getElementById('chatExportBtn')?.addEventListener('click', exportChatMd);
+
+    // Optional loopback Ollama bridge (OFF by default; never calls remote servers)
+    const toggleBtn = document.getElementById('chatOllamaToggle');
+    const bar = document.getElementById('chatOllamaBar');
+    toggleBtn?.addEventListener('click', () => {
+      if (bar) bar.style.display = bar.style.display === 'none' ? 'flex' : 'none';
+    });
+    document.getElementById('ollamaConnectBtn')?.addEventListener('click', async () => {
+      const url = (document.getElementById('ollamaUrlInput')?.value || 'http://127.0.0.1:11434').trim();
+      const model = (document.getElementById('ollamaModelInput')?.value || 'qwen2.5-coder:1.5b-instruct').trim();
+      const st = document.getElementById('ollamaStatusText');
+      if (!/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/i.test(url)) {
+        if (st) st.textContent = 'Loopback URL only (127.0.0.1 / localhost).';
+        return;
+      }
+      if (st) st.textContent = 'Checking…';
+      try {
+        const res = await fetch(`${url.replace(/\/+$/, '')}/api/tags`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        ollamaCfg = { enabled: true, url, model };
+        if (toggleBtn) { toggleBtn.textContent = `Local LLM: ${model}`; toggleBtn.style.borderColor = 'var(--lime)'; toggleBtn.style.color = 'var(--lime)'; }
+        if (st) st.textContent = 'Connected! Replies enhanced by your local Ollama.';
+      } catch {
+        ollamaCfg.enabled = false;
+        if (toggleBtn) toggleBtn.textContent = 'Local LLM: Off';
+        if (st) st.textContent = 'Ollama not reachable — staying on offline CliffNet + CliffLM.';
+      }
+    });
   });
 })();

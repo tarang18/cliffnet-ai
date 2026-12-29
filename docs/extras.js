@@ -138,6 +138,174 @@
     const mEl = document.getElementById('simMood');
     mEl.textContent = mood;
     mEl.style.color = col;
+
+    // Illustrative serverless cloud cost estimate (AWS Lambda-style $0.0000167/GB-s, 512MB RAM)
+    const reqSel = document.getElementById('reqPerDaySelect');
+    const costOut = document.getElementById('simCostOut');
+    if (reqSel && costOut) {
+      const reqDay = parseFloat(reqSel.value) || 100000;
+      const clampedS = Math.min(900, Math.max(0.001, estSec));
+      const monthlyUsd = reqDay * 30 * clampedS * 0.5 * 0.0000167;
+      costOut.textContent = monthlyUsd < 0.01 ? '<$0.01/mo' : monthlyUsd >= 1000 ? `~$${(monthlyUsd / 1000).toFixed(1)}K/mo` : `~$${monthlyUsd.toFixed(2)}/mo`;
+      costOut.style.color = monthlyUsd >= 50 ? 'var(--coral)' : monthlyUsd >= 5 ? 'var(--amber)' : 'var(--emerald)';
+    }
+  }
+
+  function downloadSpeedscope() {
+    if (!lastContractObj) return;
+    const blame = lastContractObj.blame || [];
+    const tc = lastContractObj.time.class;
+    const sc = lastContractObj.space.class;
+    const frames = [{ name: `root [${tc} time / ${sc} space]` }];
+    const samples = [];
+    const weights = [];
+    if (!blame.length) {
+      samples.push([0]); weights.push(1.0);
+    } else {
+      blame.forEach((b) => {
+        const idx = frames.length;
+        frames.push({ name: `L${b.line} (${b.role}, ${b.resource}, ${b.class})`, line: b.line });
+        samples.push([0, idx]);
+        weights.push(Math.max(1, Number((b.share * 1000).toFixed(2))));
+      });
+    }
+    const payload = {
+      $schema: 'https://www.speedscope.app/file-format-schema.json',
+      version: '0.1.0',
+      exporter: 'cliffnet-ai@4.2.0',
+      name: 'cliffnet-blame',
+      activeProfileIndex: 0,
+      shared: { frames },
+      profiles: [{
+        type: 'sampled',
+        name: `cliffnet-blame (${tc})`,
+        unit: 'none',
+        startValue: 0,
+        endValue: Number(weights.reduce((a, b) => a + b, 0).toFixed(2)),
+        samples,
+        weights,
+      }],
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'cliffnet-profile.speedscope.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast('Exported .speedscope.json — drop into speedscope.app!');
+  }
+
+  function splitFunctions(code, lang) {
+    const lines = String(code || '').split(/\r?\n/);
+    const out = [];
+    if (lang === 'python') {
+      for (let i = 0; i < lines.length; i++) {
+        const m = lines[i].match(/^(\s*)def\s+([a-zA-Z_]\w*)\s*\(/);
+        if (!m) continue;
+        const base = m[1].replace(/\t/g, '    ').length;
+        const body = [lines[i]];
+        for (let j = i + 1; j < lines.length; j++) {
+          if (!lines[j].trim()) { body.push(lines[j]); continue; }
+          if (lines[j].match(/^\s*/)[0].replace(/\t/g, '    ').length <= base) break;
+          body.push(lines[j]);
+        }
+        out.push({ name: m[2], startLine: i + 1, code: body.join('\n').trim() });
+      }
+    } else {
+      for (let i = 0; i < lines.length; i++) {
+        const m = lines[i].match(/\b(?:function\s+([a-zA-Z_]\w*)|(?:const|let|var)\s+([a-zA-Z_]\w*)\s*=\s*(?:async\s*)?\([^)]*\)\s*=>)/);
+        const name = m && (m[1] || m[2]);
+        if (!name) continue;
+        const body = [];
+        let depth = 0, seen = false;
+        for (let j = i; j < lines.length; j++) {
+          body.push(lines[j]);
+          const o = (lines[j].match(/\{/g) || []).length;
+          const c = (lines[j].match(/\}/g) || []).length;
+          if (o > 0) seen = true;
+          depth += o - c;
+          if (seen && depth <= 0) break;
+        }
+        out.push({ name, startLine: i + 1, code: body.join('\n').trim() });
+      }
+    }
+    return out;
+  }
+
+  function updateMultiFuncScanner(snap) {
+    const card = document.getElementById('multiFuncCard');
+    const list = document.getElementById('multiFuncList');
+    const eng = window.__CLIFFNET_ENGINE__;
+    if (!card || !list || !eng || !eng.isReady()) return;
+    const fns = splitFunctions(snap.code, snap.lang);
+    if (fns.length < 2) { card.style.display = 'none'; return; }
+    const scored = fns.map((f) => {
+      const r = eng.analyzeSnippet(f.code, snap.lang);
+      return { ...f, bigO: r.out.bigO, alpha: r.out.alpha, conf: r.out.conf };
+    }).sort((a, b) => b.alpha - a.alpha);
+    card.style.display = 'block';
+    list.innerHTML = scored.map((f, idx) =>
+      `<button type="button" class="pill mf-row" data-idx="${idx}" style="display:flex;justify-content:space-between;width:100%;border-radius:10px;padding:7px 11px;margin-bottom:5px">
+        <span class="mono">${eng.esc(f.name)}() <span style="color:var(--muted)">L${f.startLine}</span></span>
+        <span class="mono" style="color:${f.alpha >= 1.65 ? 'var(--coral)' : f.alpha >= 1.05 ? 'var(--amber)' : 'var(--lime)'}">${eng.esc(f.bigO)} · α=${f.alpha.toFixed(2)}</span>
+      </button>`
+    ).join('');
+    list.querySelectorAll('.mf-row').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const picked = scored[Number(btn.dataset.idx)];
+        if (picked) {
+          eng.setCodeAndRun(picked.code, snap.lang);
+          showToast(`Focused ${picked.name}()!`);
+        }
+      });
+    });
+  }
+
+  function updateBadgeGenerator() {
+    const cls = document.getElementById('badgeClassSelect')?.value || 'O(n log n)';
+    const pass = document.getElementById('badgePassChk')?.checked ?? true;
+    const label = pass ? cls : `${cls} FAIL`;
+    const color = pass && ['O(1)', 'O(log n)', 'O(n)'].includes(cls) ? 'a3e635'
+      : pass && cls === 'O(n log n)' ? '22d3ee'
+      : pass ? 'f59e0b' : 'fb7185';
+    const url = `https://img.shields.io/badge/CliffNet_Complexity-${encodeURIComponent(label.replace(/-/g, '--').replace(/ /g, '_'))}-${color}.svg`;
+    const md = `[![CliffNet Complexity](${url})](https://tarang18.github.io/cliffnet-ai/)`;
+    const img = document.getElementById('badgePreviewImg');
+    const out = document.getElementById('badgeMdOut');
+    if (img) img.src = url;
+    if (out) out.textContent = md;
+    return md;
+  }
+
+  async function loadHistoryChart() {
+    const box = document.getElementById('historyChartBox');
+    if (!box) return;
+    try {
+      const res = await fetch('./history.jsonl');
+      if (!res.ok) return;
+      const txt = await res.text();
+      const rows = txt.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => JSON.parse(l));
+      if (!rows.length) return;
+      const W = 520, H = 135, pL = 44, pR = 16, pT = 16, pB = 26;
+      const vals = rows.map((r) => Number(r.avg_alpha || 0));
+      const yMax = Math.max(2.0, ...vals) + 0.25;
+      const xS = (i) => rows.length === 1 ? (pL + W - pR) / 2 : pL + (i / (rows.length - 1)) * (W - pL - pR);
+      const yS = (v) => H - pB - (v / yMax) * (H - pT - pB);
+      const poly = vals.map((v, i) => `${xS(i).toFixed(1)},${yS(v).toFixed(1)}`).join(' ');
+      const dots = vals.map((v, i) => `<circle cx="${xS(i).toFixed(1)}" cy="${yS(v).toFixed(1)}" r="4" fill="#22d3ee"/>`).join('');
+      const last = rows[rows.length - 1];
+      box.innerHTML = `<hr style="border:none;border-top:1px solid var(--line);margin:20px 0"/>
+        <h3 style="margin:0 0 6px;color:var(--cyan)">Longitudinal Repo Complexity Trend (Live <code>cliffnet/</code> Scan)</h3>
+        <p style="margin:0 0 8px;font-size:12px;color:#cbd5e1">Latest snapshot (<code>${window.__CLIFFNET_ENGINE__?.esc(last.commit) || last.commit}</code>): <strong>${last.file_count}</strong> files · avg α=<strong>${last.avg_alpha}</strong> · worst <strong>${last.worst_big_o}</strong>.</p>
+        <div class="chart-box" style="max-width:560px"><svg viewBox="0 0 ${W} ${H}" width="100%">
+          <line x1="${pL}" y1="${H - pB}" x2="${W - pR}" y2="${H - pB}" stroke="#233043"/>
+          ${rows.length > 1 ? `<polyline points="${poly}" fill="none" stroke="#22d3ee" stroke-width="2.4"/>` : ''}
+          ${dots}
+          <text x="${pL}" y="${pT}" fill="#a3e635" font-size="9.5" font-family="JetBrains Mono">Avg α across commits (${rows.length} snapshot${rows.length === 1 ? '' : 's'})</text>
+          <text x="${pL - 6}" y="${yS(last.avg_alpha) + 3}" text-anchor="end" fill="#8ea1b7" font-size="9" font-family="JetBrains Mono">${last.avg_alpha}</text>
+          <text x="${W - pR}" y="${H - 7}" text-anchor="end" fill="#8ea1b7" font-size="9" font-family="JetBrains Mono">${rows.length > 0 ? String(last.date || '').slice(0, 10) : ''}</text>
+        </svg></div>`;
+    } catch {}
   }
 
   function updatePlainEnglish(snap) {
@@ -276,6 +444,7 @@
     updatePlainEnglish(snap);
     updateSimulator(snap);
     updateContractView(snap);
+    updateMultiFuncScanner(snap);
   };
 
   window.__CLIFFNET_HYDRATE_HASH__ = () => {
@@ -317,7 +486,7 @@
       return location.href;
     }, 'shareable link');
 
-    // Download JSON report
+    // Download JSON report & Speedscope flamegraph JSON
     document.getElementById('dlJsonBtn')?.addEventListener('click', () => {
       if (!lastContractJson) return;
       const blob = new Blob([lastContractJson], { type: 'application/json' });
@@ -328,6 +497,16 @@
       URL.revokeObjectURL(a.href);
       showToast('Downloaded JSON report!');
     });
+    document.getElementById('dlSpeedscopeBtn')?.addEventListener('click', downloadSpeedscope);
+    document.getElementById('reqPerDaySelect')?.addEventListener('change', () => {
+      if (window.__CLIFFNET_LAST__) updateSimulator(window.__CLIFFNET_LAST__);
+    });
+    document.getElementById('badgeClassSelect')?.addEventListener('change', updateBadgeGenerator);
+    document.getElementById('badgePassChk')?.addEventListener('change', updateBadgeGenerator);
+    bindCopy('copyBadgeBtn', () => updateBadgeGenerator(), 'README badge Markdown');
+    updateBadgeGenerator();
+    loadHistoryChart();
+    window.__CLIFFNET_DOWNLOAD_SPEEDSCOPE__ = downloadSpeedscope;
 
     // Download PNG card
     document.getElementById('dlPngBtn')?.addEventListener('click', downloadSummaryPng);

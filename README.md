@@ -10,7 +10,7 @@
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B%20%7C%203.12%2B%20oracle-22d3ee.svg)](pyproject.toml)
 [![CPU Only](https://img.shields.io/badge/Inference-CPU--Only%20Offline-34d399.svg)](docs/LIMITS.md)
 
-**[Live AI Chat & Studio →](https://tarang18.github.io/cliffnet-ai/)** · **[Full Results Table](results/RESULTS.md)** · **[Design Decisions](docs/DECISIONS.md)** · **[Known Limits](docs/LIMITS.md)** · **[Model Card](MODEL_CARD.md)**
+**[Live AI Chat & Studio →](https://tarang18.github.io/cliffnet-ai/)** · **[Repo Explorer HTML →](https://tarang18.github.io/cliffnet-ai/repo_report.html)** · **[Full Results Table](results/RESULTS.md)** · **[Design Decisions](docs/DECISIONS.md)** · **[Known Limits](docs/LIMITS.md)** · **[Model Card](MODEL_CARD.md)**
 
 </div>
 
@@ -26,10 +26,10 @@ Most complexity tools emit coarse Big-O guesses (`"O(n)"` vs `"O(n^2)"`) with no
    - **Unified `ModelAdapter`:** `GBDTAdapter` (pinned pure-NumPy fallback), `EncoderAdapter` (pure-NumPy AST self-attention multi-task encoder), `QwenGGUFAdapter` (`Qwen2.5-Coder-1.5B-Instruct` 4-bit GGUF + GBNF grammar + SHA-256 pin), plus `always-O(n)`, `static_rules`, and `probe_only` baselines.
    - **Exact JSON contract:** Draft 2020-12 schema + GBNF grammar + abstention (`abstain: true|false`) + one-shot startup host calibration kernel converting `coef_ops → seconds` without ever running the target function at inference.
 
-2. **`cliffnet/` (`v2.0.0`) + `CliffLM v1.0` — Interactive AI Chat, Live Browser Studio & CI/SARIF Gate**
-   - **`AI Chat` default tab** (`docs/chat.js`): multi-turn offline chatbot with streaming replies, `localStorage` persistence, quick-reply chips, plain-English ELI5 mode, auto-fix rewrites, `N`-user scale forecasts, strict JSON export, and `.md` chat download — zero API keys, zero data leaving your browser.
-   - Runs **two pure-NumPy neural models** directly in any browser with zero backend: `CliffNet v2.0` (`7,907` params) + `CliffLM v1.0` (`39,933` params, 4-head causal decoder-only Transformer streaming `<think>...</think> <answer>...</answer>` traces).
-   - Includes **A/B Compare**, **Scale Simulator**, **Shareable `#s=` links**, **PNG Card export**, McCabe/Cognitive/Halstead/MI metrics, safe auto-optimizer diffs, **`--format sarif`** (SARIF 2.1.0 for GitHub Code Scanning PR annotations), **`.pre-commit-hooks.yaml`**, and **`src/pytest_helper.py`** (`assert_complexity`).
+2. **`cliffnet/` (`v2.0.0`) + `CliffLM v1.0` — Interactive AI Chat, Live Browser Studio, VS Code Ext & CI/PR Ecosystem**
+   - **`AI Chat` default tab** (`docs/chat.js`): multi-turn offline chatbot with streaming replies, `localStorage` history, 11 quick-reply chips (ELI5, auto-fix rewrites, `N`-user forecasts, **illustrative cloud cost**, **data-structure cheatsheet**, **Speedscope export**, **README badge**, strict JSON, `.md` export), plus an **optional loopback-only Ollama toggle** (`127.0.0.1:11434`, OFF by default).
+   - **Browser Studio & Multi-Function Ranker** (`docs/extras.js`): paste a multi-function file and rank every function slowest → fastest, click to focus, **Export `.speedscope.json`**, **Illustrative Serverless Cost Estimator**, **A/B Compare**, **Shareable `#s=` links**, **PNG Card export**, **Shields.io Badge Generator**, and **live Longitudinal Complexity Trend chart** from `history.jsonl`.
+   - **Ecosystem Integrations:** **Speedscope 0.1.0** flamegraphs (`src/exporters.py`), **Native C vs Python & GIL/thread contention profilers** (`src/profiler_ext.py`), **Cross-commit Baseline & Regression Tracker** (`src/history.py`), **Standalone HTML Repo Explorer** (`docs/repo_report.html`), **Sticky GitHub PR Comment Bot** (`.github/workflows/cliffnet-pr-bot.yml`), **SARIF 2.1.0**, **`.pre-commit-hooks.yaml`**, **`src/pytest_helper.py`**, and **installable VS Code Extension** (`vscode-cliffnet/`).
    - **Hosting:** Live on GitHub Pages (free HTTPS CDN). Includes optional **`vercel.json` + `api/chat.js`** (`POST /api/chat`) for 1-click Vercel static + serverless hosting.
 
 ---
@@ -121,12 +121,22 @@ Example output:
 python scripts/reproduce.py --seed 42
 ```
 
-### 3. Auto-Optimizer Diff, CI/SARIF Gate, Pre-Commit & Pytest Helper
+### 3. Speedscope, Native/GIL Profilers, Baseline History, PR Bot, HTML Report & Badge
 ```bash
+# Auto-Fix diff, batch preview, SARIF, Speedscope, HTML explorer & PR baseline
 python -m cliffnet.cli path/to/script.py --diff-fix
-python -m cliffnet.cli --scan src/ --fail-above O(n^2)
-python -m cliffnet.cli --scan src/ --fail-above O(n^2) --format sarif > cliffnet.sarif
-python -m cliffnet.cli --calibrate-snippet
+python -m cliffnet.cli --scan src/ --fix-all-preview
+python -m cliffnet.cli --scan src/ --fail-above "O(n^2)" --format sarif > cliffnet.sarif
+python -m cliffnet.cli --scan src/ --format speedscope > repo.speedscope.json
+python -m cliffnet.cli --scan src/ --export-html report.html
+python -m cliffnet.cli --scan src/ --save-baseline results/baseline.json --append-history results/history.jsonl
+python -m cliffnet.cli --scan src/ --compare-baseline results/baseline.json --fail-on-regression
+python -m cliffnet.cli --scan src/ --badge
+
+# v4 strict JSON / Speedscope + opt-in native C vs Python & thread/GIL profiling + optional local Ollama
+python -m src.cli file.py --func f --n-arg n --format speedscope > blame.speedscope.json
+python -m src.cli file.py --func f --n-arg n --profile-native --profile-threads 4 --sample-n 1000
+python -m src.cli file.py --func f --n-arg n --ollama
 ```
 Pre-commit hook (`.pre-commit-config.yaml`):
 ```yaml
@@ -156,9 +166,9 @@ python -m unittest discover -s tests_src -v    # v4 empirical oracle & predictor
 
 ## Competitive Comparison (GitHub Ecosystem)
 
-| Tool | Primary Focus | Time & Space Big-O | Budget Knee (`n*`) | Line Blame | Static / No-Run Mode | CI / Test Gate | Offline Browser Chat |
+| Tool | Primary Focus | Time & Space Big-O | Budget Knee (`n*`) | Line Blame | Speedscope / Native / Threads | Longitudinal CI & PR Bot | VS Code / Browser Chat |
 |---|---|---|---|---|---|---|---|
-| **`CliffNet AI` (this repo)** | Scaling laws, knee `n*`, line blame & offline AI chat | Yes (both) | **Yes** | **Yes** (`sys.monitoring` + attention) | Yes (AST + GBDT/Encoder) | SARIF, pre-commit, pytest | **Yes** |
+| **`CliffNet AI` (this repo)** | Scaling laws, knee `n*`, blame & offline chat | **Yes (both)** | **Yes** | **Yes** (`sys.monitoring` + attention) | **Yes** (Speedscope 0.1.0, `cProfile` C/Py split, GIL check) | **Yes** (SARIF, baseline, PR bot, pre-commit, pytest, HTML report) | **Yes** (`vscode-cliffnet/` + live chat + optional Ollama) |
 | `pberkes/big_O` | Runtime curve fitting | Time only | No | No | No (runs code) | Library only | No |
 | `plasma-umass/scalene` | CPU/GPU/memory profiler | No (absolute profile) | No | Yes (runtime + native C) | No | CLI/HTML | No |
 | `bloomberg/memray` + `pytest-memray` | Native/Python heap profiler | No (peak/alloc traces) | No | Yes (alloc stacks) | No | `pytest-memray` | No |
@@ -169,13 +179,14 @@ python -m unittest discover -s tests_src -v    # v4 empirical oracle & predictor
 | `pyinstrument` / `pytest-benchmark` | Call-tree timing / microbench | No | No | Call stacks | No | pytest | No |
 | `facebookresearch/BigOBench` / `CodeComplex` | Research datasets & benchmarks | Big-O labels | No | No (function-level) | Benchmark corpora | N/A | No |
 
-> **What CliffNet AI still does NOT do** (tracked honestly as future roadmap items): C/Rust/native extension profiling (use `scalene`/`memray`), multi-thread GIL contention profiling (use `austin`), Speedscope/flamegraph export, VS Code inline lens extension, a GitHub PR comment bot backed by `GITHUB_TOKEN`, longitudinal cross-commit dashboards (use `CodSpeed`), and GPU-hosted 1–3B QLoRA LLM inference (`Qwen2.5-Coder-1.5B-Instruct`).
+> **Remaining honest hardware limits:** Deep native C/Rust heap allocation tracing (`memray`'s C `malloc` interceptor) and hosted multi-tenant SaaS dashboards (`CodSpeed` cloud) remain outside a zero-dependency Python/browser tool. Local `Qwen2.5-Coder-1.5B-Instruct` QLoRA training/evaluation stays honestly marked `blocked_no_local_llm_runtime` on the `7.88 GB` reference host; users with a local Ollama server can connect straight via `--ollama` or the `Local LLM` toggle in `AI Chat`.
 
 ---
 
 ## Repository Structure
 
 ```text
+vscode-cliffnet/  # Zero-dependency VS Code extension (CodeLens, hover, diagnostics, Studio link)
 api/              # Optional Vercel serverless POST /api/chat endpoint (zero API key)
 config/           # Pinned default.toml (SHA-256 hashes), class_vocab, output_schema, grammar.gbnf, builtin_costs
 .pre-commit-hooks.yaml  # Pre-commit complexity gate hook

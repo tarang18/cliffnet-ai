@@ -1,0 +1,101 @@
+{
+  "commit": "07c2e29",
+  "date": "2026-12-29T10:08:56Z",
+  "file_count": 12,
+  "worst_big_o": "O(n^3)",
+  "max_rank": 5,
+  "avg_alpha": 1.858,
+  "avg_beta": 0.912,
+  "big_o_counts": {
+    "O(1)": 2,
+    "O(n^2)": 8,
+    "O(n^3)": 1,
+    "O(n)": 1
+  },
+  "files": {
+    "__init__.py": {
+      "big_o": "O(1)",
+      "rank": 0,
+      "alpha": 0.97,
+      "beta": 0.64,
+      "cc": 1
+    },
+    "api.py": {
+      "big_o": "O(1)",
+      "rank": 0,
+      "alpha": 0.0,
+      "beta": 0.0,
+      "cc": 13
+    },
+    "cli.py": {
+      "big_o": "O(n^2)",
+      "rank": 4,
+      "alpha": 2.087,
+      "beta": 1.641,
+      "cc": 74
+    },
+    "dataset_gen.py": {
+      "big_o": "O(n^2)",
+      "rank": 4,
+      "alpha": 2.23,
+      "beta": 2.038,
+      "cc": 59
+    },
+    "lm.py": {
+      "big_o": "O(n^2)",
+      "rank": 4,
+      "alpha": 1.961,
+      "beta": 0.755,
+      "cc": 47
+    },
+    "metrics.py": {
+      "big_o": "O(n^2)",
+      "rank": 4,
+      "alpha": 2.245,
+      "beta": 0.143,
+      "cc": 35
+    },
+    "model.py": {
+      "big_o": "O(n^3)",
+      "rank": 5,
+      "alpha": 2.435,
+      "beta": 0.162,
+      "cc": 51
+    },
+    "optimizer.py": {
+      "big_o": "O(n^2)",
+      "rank": 4,
+      "alpha": 1.824,
+      "beta": 1.679,
+      "cc": 32
+    },
+    "parser.py": {
+      "big_o": "O(n^2)",
+      "rank": 4,
+      "alpha": 2.642,
+      "beta": 1.254,
+      "cc": 207
+    },
+    "predict.py": {
+      "big_o": "O(n)",
+      "rank": 2,
+      "alpha": 1.094,
+      "beta": 0.345,
+      "cc": 29
+    },
+    "train.py": {
+      "big_o": "O(n^2)",
+      "rank": 4,
+      "alpha": 2.814,
+      "beta": 0.947,
+      "cc": 77
+    },
+    "train_lm.py": {
+      "big_o": "O(n^2)",
+      "rank": 4,
+      "alpha": 1.991,
+      "beta": 1.336,
+      "cc": 22
+    }
+  }
+}

@@ -228,11 +228,20 @@
             <div style="font-size:12px;color:var(--muted)">Multi-turn code scaling, plain-English explanations, bottleneck blame &amp; auto-fix rewrites.</div>
           </div>
           <div class="chat-actions">
+            <button type="button" class="sec-btn" id="chatOllamaToggle">Local LLM: Off</button>
             <button type="button" class="sec-btn" id="chatAttachStudioBtn">Attach Studio Code</button>
             <button type="button" class="sec-btn" id="chatOpenStudioBtn">Open Heatmap →</button>
             <button type="button" class="sec-btn" id="chatExportBtn">Export .md</button>
             <button type="button" class="sec-btn" id="chatNewBtn">New Chat</button>
           </div>
+        </div>
+
+        <div id="chatOllamaBar" style="display:none;flex-wrap:wrap;gap:8px;align-items:center;padding:9px 11px;background:#06090e;border:1px solid var(--line);border-radius:11px;font-size:11.5px;color:var(--muted)">
+          <span>Optional loopback Ollama:</span>
+          <input id="ollamaUrlInput" value="http://127.0.0.1:11434" aria-label="Ollama URL" style="background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:4px 8px;width:190px;font-family:JetBrains Mono,monospace;font-size:11px" />
+          <input id="ollamaModelInput" value="qwen2.5-coder:1.5b-instruct" aria-label="Ollama model" style="background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:4px 8px;width:195px;font-family:JetBrains Mono,monospace;font-size:11px" />
+          <button type="button" class="sec-btn" id="ollamaConnectBtn">Connect</button>
+          <span id="ollamaStatusText">Offline default (zero server required).</span>
         </div>
 
         <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
@@ -260,6 +269,7 @@
         <button type="button" class="sec-btn" id="uploadBtn">Upload File</button>
         <button type="button" class="sec-btn" id="shareBtn">Copy Share Link</button>
         <button type="button" class="sec-btn" id="dlJsonBtn">Download JSON</button>
+        <button type="button" class="sec-btn" id="dlSpeedscopeBtn">Export Speedscope</button>
         <button type="button" class="sec-btn" id="dlPngBtn">Download PNG Card</button>
       </div>
 
@@ -285,6 +295,14 @@
               <span style="font-size:11.5px;color:var(--muted)">100% private — your code never leaves your browser.</span>
               <button class="run-btn" id="runBtn" type="button">Analyze &amp; Reason →</button>
             </div>
+          </div>
+
+          <div class="card" id="multiFuncCard" style="display:none">
+            <div class="card-head">
+              <span class="card-title">Multi-Function Ranker (Slowest → Fastest)</span>
+              <span style="font-size:10.5px;color:var(--muted)">Click to focus</span>
+            </div>
+            <div id="multiFuncList"></div>
           </div>
 
           <div class="card">
@@ -362,6 +380,16 @@
                 <span>Est. Time: <strong class="mono" id="simTime">—</strong></span>
                 <span>Est. RAM: <strong class="mono" id="simMem">—</strong></span>
                 <strong id="simMood">—</strong>
+              </div>
+              <div class="budget-row" style="margin:9px 0 0;border-top:1px solid var(--line);padding-top:8px">
+                <span>Illustrative Cloud Est.:</span>
+                <select id="reqPerDaySelect" aria-label="Requests per day">
+                  <option value="1000">1K req/day</option>
+                  <option value="10000">10K req/day</option>
+                  <option value="100000" selected>100K req/day</option>
+                  <option value="1000000">1M req/day</option>
+                </select>
+                <strong class="mono" id="simCostOut">—</strong>
               </div>
             </div>
 
@@ -461,13 +489,17 @@ python -m src.cli path/to/file.py --func f --n-arg n --budget 1s
 # Regenerate all v4 dataset & ablation results (Python 3.12+)
 python scripts/reproduce.py --seed 42
 
-# v2 Auto-Fix Diff + CI gate + SARIF 2.1.0 for GitHub Code Scanning
+# v2 Auto-Fix Diff + CI gate + SARIF + Speedscope + HTML Explorer + PR Baseline
 python -m cliffnet.cli path/to/file.py --diff-fix
-python -m cliffnet.cli --scan src/ --fail-above O(n^2)
 python -m cliffnet.cli --scan src/ --fail-above O(n^2) --format sarif &gt; cliffnet.sarif
+python -m cliffnet.cli --scan src/ --format speedscope &gt; repo.speedscope.json
+python -m cliffnet.cli --scan src/ --export-html report.html
+python -m cliffnet.cli --scan src/ --save-baseline results/baseline.json --append-history results/history.jsonl
+python -m cliffnet.cli --scan src/ --compare-baseline results/baseline.json --fail-on-regression
+python -m cliffnet.cli --scan src/ --fix-all-preview
 
-# Pytest assertion helper (uses oracle-v2.0.0 on Python 3.12+)
-python -c "from src.pytest_helper import assert_complexity; print(assert_complexity.__doc__)"</pre>
+# Opt-in native C vs Python &amp; GIL/thread contention check (Python 3.12+)
+python -m src.cli file.py --func f --n-arg n --profile-native --profile-threads 4 --sample-n 500</pre>
         </div>
         <div class="card">
           <div class="card-head">
@@ -509,16 +541,38 @@ jobs:
         </div>
         <div class="card">
           <div class="card-head">
-            <span class="card-title">Hosting &amp; Optional Vercel REST API</span>
+            <span class="card-title">Hosting, VS Code Extension &amp; PR Bot</span>
           </div>
           <p style="font-size:12.5px;color:#cbd5e1;margin:0 0 8px">
-            <strong>Live now:</strong> GitHub Pages CDN (HTTPS, free, zero backend):
-            <code class="chat-inline">tarang18.github.io/cliffnet-ai</code>
+            <strong>Live now:</strong> GitHub Pages CDN (<code class="chat-inline">tarang18.github.io/cliffnet-ai</code>) · Optional Vercel API (<code class="chat-inline">vercel.json</code> + <code class="chat-inline">api/chat.js</code>).
           </p>
           <p style="font-size:12.5px;color:#cbd5e1;margin:0 0 8px">
-            <strong>Optional 1-click Vercel deploy:</strong> Import this repo in Vercel to serve <code class="chat-inline">docs/</code> plus the serverless <code class="chat-inline">POST /api/chat</code> endpoint (<code class="chat-inline">vercel.json</code> + <code class="chat-inline">api/chat.js</code>, zero API keys required).
+            <strong>VS Code Extension:</strong> <code class="chat-inline">vscode-cliffnet/</code> (inline Big-O CodeLens, hover knee, warnings).
+          </p>
+          <p style="font-size:12.5px;color:#cbd5e1;margin:0">
+            <strong>GitHub PR Bot:</strong> <code class="chat-inline">.github/workflows/cliffnet-pr-bot.yml</code> posts sticky regression tables on PRs via <code class="chat-inline">GITHUB_TOKEN</code>.
           </p>
         </div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <div class="card-head">
+          <span class="card-title">README Badge Generator (Shields.io)</span>
+          <button type="button" class="sec-btn" id="copyBadgeBtn">Copy Markdown</button>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
+          <select id="badgeClassSelect" aria-label="Badge complexity class" style="background:#06090e;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px">
+            <option>O(1)</option>
+            <option>O(log n)</option>
+            <option>O(n)</option>
+            <option selected>O(n log n)</option>
+            <option>O(n^2)</option>
+            <option>O(n^3)</option>
+          </select>
+          <label style="font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="badgePassChk" checked /> Passing</label>
+          <img id="badgePreviewImg" alt="CliffNet complexity badge preview" height="20" />
+        </div>
+        <pre class="code-block" id="badgeMdOut" style="margin-top:10px"></pre>
       </div>
     </section>
 
@@ -530,6 +584,7 @@ jobs:
           <span class="mono" style="font-size:11px;color:var(--lime)" id="benchGradBadge">—</span>
         </div>
         <div id="benchContent" style="font-size:13px;color:#cbd5e1">Loading verified benchmark results…</div>
+        <div id="historyChartBox"></div>
       </div>
     </section>
 
@@ -540,8 +595,8 @@ jobs:
     </footer>
   </div>
   <div id="toastBanner" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=4"></script>
-  <script src="./extras.js?v=4"></script>
-  <script src="./chat.js?v=4"></script>
+  <script src="./app.js?v=5"></script>
+  <script src="./extras.js?v=5"></script>
+  <script src="./chat.js?v=5"></script>
 </body>
 </html>

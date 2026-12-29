@@ -1,0 +1,56 @@
+{
+  "name": "cliffnet-ai",
+  "displayName": "CliffNet AI — Complexity & Bottleneck Lens",
+  "description": "Inline Big-O CodeLens, timeout-knee estimates, culprit-line warnings, and one-click Quick Fixes (Python, JS/TS, Java, C++). 100% offline, zero API keys.",
+  "version": "0.1.0",
+  "publisher": "tarang18",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tarang18/cliffnet-ai.git"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Linters",
+    "Programming Languages",
+    "Other"
+  ],
+  "activationEvents": [
+    "onLanguage:python",
+    "onLanguage:javascript",
+    "onLanguage:typescript",
+    "onLanguage:java",
+    "onLanguage:cpp"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "cliffnet.analyzeFile",
+        "title": "CliffNet: Analyze Active File"
+      },
+      {
+        "command": "cliffnet.openStudio",
+        "title": "CliffNet: Open Function in Online Studio"
+      }
+    ],
+    "configuration": {
+      "title": "CliffNet AI",
+      "properties": {
+        "cliffnet.warnAbove": {
+          "type": "string",
+          "enum": ["O(n)", "O(n log n)", "O(n^2)", "O(n^3)"],
+          "default": "O(n log n)",
+          "description": "Show warning diagnostics for functions exceeding this Big-O tier."
+        },
+        "cliffnet.enableCodeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show inline Big-O CodeLens above functions."
+        }
+      }
+    }
+  }
+}

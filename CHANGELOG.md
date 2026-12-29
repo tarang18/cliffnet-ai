@@ -1,5 +1,16 @@
 # Changelog
 
+## [4.2.0] — 2026-12-29
+### Added (Full Competitive Roadmap + Extra Features)
+- **Speedscope 0.1.0 Exporter (`src/exporters.py`)**: Export flamegraphs from `src.cli --format speedscope`, `cliffnet.cli --format speedscope`, and one-click `Export Speedscope` in the live Studio.
+- **Native C vs Python & Thread/GIL Contention Profilers (`src/profiler_ext.py`)**: Opt-in `--profile-native` (`cProfile`, filtering `_lsprof.Profiler` overhead) and `--profile-threads N` (auto-batched for Windows `thread_time_ns` resolution).
+- **Cross-Commit Longitudinal Tracker & PR Bot (`src/history.py`, `.github/workflows/cliffnet-pr-bot.yml`)**: `--save-baseline`, `--append-history`, `--compare-baseline --fail-on-regression`, sticky `<!-- cliffnet-ai-bot -->` PR comments, real baseline/history snapshots committed in `results/` & `docs/history.jsonl`, and live trend chart in Benchmarks tab.
+- **Standalone HTML Repo Explorer (`--export-html`) & Batch Auto-Fix Preview (`--fix-all-preview`)**: Live report published at `docs/repo_report.html`.
+- **VS Code Extension (`vscode-cliffnet/`)**: Zero-dependency CodeLens, hover knees, culprit warnings & Studio link for Python/JS/TS/Java/C++.
+- **Optional Loopback Ollama Bridge (`src/model/ollama_bridge.py` + `AI Chat` toggle)**: Strictly loopback-only (`127.0.0.1`/`localhost`) enhancement with zero remote calls and graceful fallback.
+- **Studio Extra Features**: Multi-Function Auto-Scanner (slowest → fastest), Illustrative Serverless Cost Estimator, Shields.io README Badge Generator, new chat chips (cloud cost, Speedscope, badge, list-vs-set cheatsheet), and `?v=5` cache-busting.
+- **Bug Fix**: Fixed substring regex bug in `docs/chat.js` where `/10/` falsely routed `"100K"` prompts into ELI5 mode (now word-bounded).
+
 ## [4.1.0] — 2026-12-29
 ### Added (`AI Chat`, Competitive CI Integrations & Optional Hosting)
 - **Interactive AI Chat (`docs/chat.js`)**: New default tab powered locally by `CliffNet v2` + `CliffLM v1` + auto-optimizer (`localStorage` history, streaming replies, suggestion chips, ELI5 mode, `N`-user scale forecasts, strict v4 JSON output, `.md` export, Studio code sync, `?v=4` cache-busting).

@@ -73,7 +73,14 @@ def main() -> None:
     parser.add_argument("--diff-fix", action="store_true", help="Print unified diff for auto-optimized code")
     parser.add_argument("--calibrate-snippet", action="store_true", help="Print CPU self-calibration snippet")
     parser.add_argument("--json", action="store_true", help="Emit raw JSON report")
-    parser.add_argument("--format", choices=("text", "json", "sarif"), default="text", help="Output format (sarif for GitHub Code Scanning)")
+    parser.add_argument("--format", choices=("text", "json", "sarif", "speedscope", "markdown"), default="text", help="Output format")
+    parser.add_argument("--save-baseline", help="Write baseline snapshot JSON during --scan")
+    parser.add_argument("--append-history", help="Append commit snapshot row to history JSONL during --scan")
+    parser.add_argument("--compare-baseline", help="Compare --scan against saved baseline JSON")
+    parser.add_argument("--fail-on-regression", action="store_true", help="Exit 1 if any file regressed vs --compare-baseline")
+    parser.add_argument("--export-html", help="Write standalone HTML repository complexity explorer report")
+    parser.add_argument("--badge", action="store_true", help="Print Shields.io complexity badge Markdown")
+    parser.add_argument("--fix-all-preview", action="store_true", help="Show unified auto-fix diffs across all scanned files (read-only)")
     args = parser.parse_args()
 
     if args.calibrate_snippet:
@@ -84,15 +91,31 @@ def main() -> None:
     lm = CliffLM.load_npz(args.lm_weights) if os.path.exists(args.lm_weights) else None
 
     if args.scan:
+        from src.exporters import (
+            build_pr_comment_markdown,
+            make_shields_badge,
+            render_html_repo_report,
+            scan_results_to_speedscope,
+        )
+        from src.history import (
+            append_history,
+            compare_baseline,
+            load_baseline,
+            load_history,
+            save_baseline,
+            summarize_scan,
+        )
+
         files = _collect_py_files(args.scan)
         threshold = _rank_class(args.fail_above) if args.fail_above else 99
         results = []
         failed = []
+        fix_previews = []
         for fp in files:
             try:
                 with open(fp, "r", encoding="utf-8-sig") as f:
                     src = f.read()
-                rep = analyze_code(src, model, lm=None, include_auto_fix=False)
+                rep = analyze_code(src, model, lm=None, include_auto_fix=args.fix_all_preview)
                 rel = os.path.relpath(fp, args.scan)
                 row = {
                     "file": rel,
@@ -106,14 +129,40 @@ def main() -> None:
                 results.append(row)
                 if _rank_class(rep["big_o"]) > threshold:
                     failed.append(row)
+                if args.fix_all_preview and rep.get("auto_fix", {}).get("changed"):
+                    fix_previews.append((rel, rep["auto_fix"]))
             except Exception as exc:
                 results.append({"file": fp, "error": str(exc)})
-        if args.format == "sarif":
+
+        snapshot = summarize_scan(results)
+        if args.save_baseline:
+            save_baseline(snapshot, args.save_baseline)
+        if args.append_history:
+            append_history(snapshot, args.append_history)
+        diff_report = None
+        if args.compare_baseline and os.path.exists(args.compare_baseline):
+            diff_report = compare_baseline(load_baseline(args.compare_baseline), snapshot)
+        if args.export_html:
+            hist = load_history(args.append_history) if args.append_history else []
+            html_doc = render_html_repo_report(results, history=hist)
+            os.makedirs(os.path.dirname(os.path.abspath(args.export_html)), exist_ok=True)
+            with open(args.export_html, "w", encoding="utf-8") as hf:
+                hf.write(html_doc)
+
+        if args.badge:
+            print(make_shields_badge(snapshot["worst_big_o"], passing=(len(failed) == 0))["markdown"])
+        elif args.fix_all_preview:
+            print(f"CliffNet Auto-Fix Preview ({len(fix_previews)} file(s) with safe optimizations):")
+            for rel, af in fix_previews:
+                print(f"\n=== {rel} ({', '.join(af.get('applied_fixes', []))}) ===")
+                if af.get("diff"):
+                    print(af["diff"])
+        elif args.format == "sarif":
             sarif = {
                 "version": "2.1.0",
                 "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
                 "runs": [{
-                    "tool": {"driver": {"name": "CliffNet AI", "version": "4.0.0", "informationUri": "https://tarang18.github.io/cliffnet-ai/"}},
+                    "tool": {"driver": {"name": "CliffNet AI", "version": "4.2.0", "informationUri": "https://tarang18.github.io/cliffnet-ai/"}},
                     "results": [
                         {
                             "ruleId": f"cliffnet/{r['big_o']}",
@@ -126,8 +175,15 @@ def main() -> None:
                 }],
             }
             print(json.dumps(sarif, indent=2))
+        elif args.format == "speedscope":
+            print(json.dumps(scan_results_to_speedscope(results, profile_name=f"cliffnet:{args.scan}"), indent=2))
+        elif args.format == "markdown":
+            print(build_pr_comment_markdown(results, failed, fail_above=args.fail_above, diff_report=diff_report))
         elif args.json or args.format == "json":
-            print(json.dumps({"scanned": len(results), "failed": len(failed), "results": results}, indent=2))
+            payload = {"scanned": len(results), "failed": len(failed), "summary": snapshot, "results": results}
+            if diff_report:
+                payload["diff"] = diff_report
+            print(json.dumps(payload, indent=2))
         else:
             print(f"CliffNet CI Scan ({len(results)} files):")
             for r in results:
@@ -136,7 +192,9 @@ def main() -> None:
                 else:
                     flag = "FAIL" if r in failed else "PASS"
                     print(f"  [{flag}] {r['file']:<36} {r['big_o']:<10} a={r['alpha']:.2f} b={r['beta']:.2f} CC={r['cc']} MI={r['mi']}")
-        if failed:
+            if diff_report:
+                print(f"  [DIFF] regressions={len(diff_report['regressions'])} improvements={len(diff_report['improvements'])}")
+        if failed or (args.fail_on_regression and diff_report and diff_report["has_regression"]):
             sys.exit(1)
         return
 
@@ -151,7 +209,20 @@ def main() -> None:
 
     report = analyze_code(source, model, lm=lm)
 
-    if args.json:
+    if args.format == "speedscope":
+        from src.exporters import contract_to_speedscope
+        fake_contract = {
+            "time": {"class": report["big_o"]},
+            "space": {"class": "O(n)" if report["memory_exponent_beta"] >= 0.4 else "O(1)"},
+            "blame": [
+                {"line": h["line"], "role": "dominant" if i == 0 else "contributing", "resource": "time", "class": report["big_o"], "share": h["attention"]}
+                for i, h in enumerate(report["hotspot_lines"])
+            ],
+        }
+        print(json.dumps(contract_to_speedscope(fake_contract, profile_name=args.file or "stdin"), indent=2))
+        return
+
+    if args.json or args.format == "json":
         print(json.dumps(report, indent=2))
         return
 
