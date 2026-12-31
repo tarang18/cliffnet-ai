@@ -215,6 +215,46 @@ def main() -> None:
 
     report = analyze_code(source, model, lm=lm)
 
+    if args.format == "sarif":
+        target_uri = (single_file or "stdin.py").replace("\\", "/")
+        top_line = int(report["hotspot_lines"][0]["line"]) if report.get("hotspot_lines") else 1
+        sarif = {
+            "version": "2.1.0",
+            "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+            "runs": [{
+                "tool": {"driver": {"name": "CliffNet AI", "version": "4.3.0", "informationUri": "https://tarang18.github.io/cliffnet-ai/"}},
+                "results": [{
+                    "ruleId": f"cliffnet/{report['big_o']}",
+                    "level": "error" if report["risk_level"] in {"high", "critical"} else "warning",
+                    "message": {
+                        "text": (
+                            f"{target_uri}: predicted {report['big_o']} "
+                            f"(alpha={report['runtime_exponent_alpha']:.2f}, beta={report['memory_exponent_beta']:.2f}, "
+                            f"CC={report['static_metrics']['cyclomatic']}, MI={report['static_metrics']['maintainability_index']})"
+                        )
+                    },
+                    "locations": [{"physicalLocation": {"artifactLocation": {"uri": target_uri}, "region": {"startLine": top_line}}}],
+                }],
+            }],
+        }
+        print(json.dumps(sarif, indent=2))
+        return
+
+    if args.format == "markdown":
+        from src.exporters import build_pr_comment_markdown
+        row = {
+            "file": single_file or "stdin.py",
+            "big_o": report["big_o"],
+            "alpha": report["runtime_exponent_alpha"],
+            "beta": report["memory_exponent_beta"],
+            "risk": report["risk_level"],
+            "mi": report["static_metrics"]["maintainability_index"],
+            "cc": report["static_metrics"]["cyclomatic"],
+        }
+        failed_single = [row] if args.fail_above and _rank_class(report["big_o"]) > _rank_class(args.fail_above) else []
+        print(build_pr_comment_markdown([row], failed_single, fail_above=args.fail_above))
+        return
+
     if args.format == "speedscope":
         from src.exporters import contract_to_speedscope
         fake_contract = {
