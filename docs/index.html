@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="./site.css?v=11" />
+<link rel="stylesheet" href="./site.css?v=12" />
 </head>
 <body data-mode="offline">
 <script>
@@ -140,8 +140,15 @@
               <span class="pane-label">Source · <b id="srcFile">triple_sum.py</b></span>
               <span class="pane-note" id="srcNote">Python · 8 lines · AST encoder</span>
             </div>
-            <div class="scn-tabs" id="scnTabs" role="tablist" aria-label="Example snippets"></div>
+            <div class="scn-bar">
+              <div class="scn-tabs" id="scnTabs" role="tablist" aria-label="Example snippets"></div>
+              <div class="scn-actions">
+                <button class="mini-btn" id="editBtn" type="button" aria-pressed="false" title="Edit or paste your own Python code">Edit code</button>
+                <button class="mini-btn" id="shareBtn" type="button" title="Copy a URL encoding this snippet and budget">Share link</button>
+              </div>
+            </div>
             <div class="code" id="codeBox" aria-label="Source code with attention heatmap"></div>
+            <textarea class="code-editor" id="codeEditor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" hidden aria-label="Edit Python source code"></textarea>
             <div class="code-foot">
               <span class="chip">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5"></path><path d="M4 19h16"></path><path d="M7 15c3-1 4-4 6-6s3.4-1.6 5.5-3.5"></path></svg>
@@ -207,9 +214,21 @@
                   </div>
                 </div>
 
-                <div class="verdict-hint">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 5 14h6l-1 7 8-11h-6l1-7Z"></path></svg>
-                  <span id="vHint">Running local AST inference…</span>
+                <div class="verdict-hint" id="verdictHintBox">
+                  <div class="verdict-hint-row">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 5 14h6l-1 7 8-11h-6l1-7Z"></path></svg>
+                    <span id="vHint">Running local AST inference…</span>
+                    <button class="fix-pill" id="fixToggleBtn" type="button" hidden aria-expanded="false">View fix</button>
+                    <button class="fix-pill" id="undoFixBtn" type="button" hidden>Undo fix</button>
+                  </div>
+                  <div class="fix-delta" id="fixDelta" hidden></div>
+                  <div class="fix-diff" id="fixDiffPanel" hidden>
+                    <div class="fix-diff-head">
+                      <span id="fixSummary">Suggested rewrite</span>
+                      <button class="fix-apply" id="applyFixBtn" type="button">Apply fix</button>
+                    </div>
+                    <pre id="fixDiffCode"></pre>
+                  </div>
                 </div>
               </section>
             </div>
@@ -461,6 +480,6 @@
   </div>
 </aside>
 
-<script src="./app.js?v=11"></script>
+<script src="./app.js?v=12"></script>
 </body>
 </html>

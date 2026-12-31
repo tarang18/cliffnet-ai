@@ -314,7 +314,23 @@ body[data-mode="online"] .cloud-slot { display: inline-flex; }
 .pane-label b { color: var(--ink); font-weight: 600; }
 .pane-note { opacity: 0.85; }
 
+.scn-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .scn-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.scn-actions { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.mini-btn {
+  background: var(--bg-2); color: var(--muted); border: 1px solid var(--line);
+  font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 500;
+  padding: 4px 9px; border-radius: 4px; cursor: pointer; transition: color 140ms, border-color 140ms, background 140ms;
+}
+.mini-btn:hover { color: var(--ink); border-color: var(--line-2); }
+.mini-btn[aria-pressed="true"] { color: var(--acc); border-color: var(--acc-line); background: var(--acc-soft); }
+.code-editor {
+  width: 100%; min-height: 224px; resize: vertical;
+  border: 1px solid var(--acc-line); border-radius: 7px; background: #070b0f; color: #e2e8f0;
+  padding: 12px 14px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.55;
+  outline: none; tab-size: 4;
+}
+.code-editor[hidden] { display: none; }
 .scn-tab {
   background: transparent; color: var(--muted); border: 1px solid transparent;
   font-family: 'JetBrains Mono', monospace; font-size: 11.5px; padding: 4px 10px; border-radius: 4px; cursor: pointer;
@@ -422,8 +438,37 @@ body[data-mode="online"] .cloud-slot { display: inline-flex; }
 .exp .val { display: block; font-family: 'JetBrains Mono', monospace; font-size: 20px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
 .exp .ci { font-size: 10.5px; color: var(--acc); font-weight: 500; margin-left: 4px; }
 
-.verdict-hint { display: flex; align-items: flex-start; gap: 8px; margin-top: 11px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--muted); }
-.verdict-hint svg { width: 14px; height: 14px; color: var(--acc); flex-shrink: 0; margin-top: 2px; }
+.verdict-hint { display: flex; flex-direction: column; gap: 8px; margin-top: 11px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--muted); }
+.verdict-hint-row { display: flex; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+.verdict-hint-row svg { width: 14px; height: 14px; color: var(--acc); flex-shrink: 0; margin-top: 2px; }
+.verdict-hint-row span { flex: 1; min-width: 180px; }
+.fix-pill {
+  background: var(--bg-2); color: var(--acc); border: 1px solid var(--acc-line);
+  font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 600;
+  padding: 2.5px 8px; border-radius: 4px; cursor: pointer; white-space: nowrap;
+}
+.fix-pill:hover { background: var(--acc-soft); }
+.fix-pill[hidden], .fix-diff[hidden], .fix-delta[hidden] { display: none; }
+.fix-delta {
+  font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--acc);
+  background: var(--acc-soft); border: 1px solid var(--acc-line); border-radius: 5px; padding: 5px 9px;
+}
+.fix-diff { border: 1px solid var(--line-2); border-radius: 6px; background: #070b0f; overflow: hidden; }
+.fix-diff-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 10px; border-bottom: 1px solid var(--line); background: var(--panel);
+  font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted);
+}
+.fix-apply {
+  background: var(--acc); color: var(--acc-ink); border: none; border-radius: 4px;
+  font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700;
+  padding: 4px 10px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+}
+.fix-apply:hover { filter: brightness(1.06); }
+.fix-diff pre { margin: 0; padding: 8px 10px; font-size: 11px; line-height: 1.5; overflow-x: auto; color: #cbd5e1; }
+.fix-diff .d-add { color: #5df2a8; display: block; background: rgba(63, 217, 148, 0.08); }
+.fix-diff .d-del { color: #f87171; display: block; background: rgba(242, 109, 109, 0.08); }
+.fix-diff .d-ctx { color: #7c8b9c; display: block; }
 
 /* ── Prediction Grid ── */
 .pred-grid { display: grid; grid-template-columns: 1.32fr 0.68fr; gap: 16px; margin-top: 16px; }

@@ -227,122 +227,212 @@
     const addHint = (line, code, severity, message) => {
       if (!hints.some((h) => h.line === line && h.code === code)) hints.push({ line, code, severity, message });
     };
+    const pushNode = (vec, lineNo) => {
+      if (records.length < 64) records.push({ vec, lineNo });
+    };
+    const SORT_NAMES = new Set(['sort', 'sorted']);
+    const LIN_METHODS = new Set(['index', 'count', 'remove']);
+    const HASH_NAMES = new Set(['set', 'dict', 'Counter', 'defaultdict']);
+    const LOG_NAMES = new Set(['bisect', 'bisect_left', 'bisect_right', 'insort', 'heappush', 'heappop', 'heapify']);
+    const AGG_NAMES = new Set(['sum', 'min', 'max', 'any', 'all']);
+
+    function emitPythonCalls(expr, lineNo, depthVal, inFn) {
+      const re = /(?:([a-zA-Z_]\w*)\.)?([a-zA-Z_]\w*)\s*\(([^()]*)\)/g;
+      let m;
+      while ((m = re.exec(expr)) !== null) {
+        const base = m[1] || '';
+        const name = m[2];
+        const args = m[3] || '';
+        if (['if', 'for', 'while', 'elif', 'def', 'return', 'and', 'or', 'not'].includes(name)) continue;
+        const cv = new Array(36).fill(0);
+        cv[7] = 1;
+        cv[11] = Math.min(1, depthVal / 4);
+        if (SORT_NAMES.has(name)) {
+          cv[23] = 1;
+          if (depthVal > 0) addHint(lineNo, 'sort_loop', 'critical', 'Sorting inside a loop multiplies work to O(n^2 log n).');
+        } else if (name === 'pop' && /^\s*0\s*$/.test(args)) {
+          cv[20] = 1;
+          if (depthVal > 0) addHint(lineNo, 'pop0', 'critical', 'list.pop(0) shifts remaining items (O(n) per step). Use collections.deque.popleft().');
+        } else if (name === 'insert' && /^\s*0\s*,/.test(args)) {
+          cv[20] = 1;
+          if (depthVal > 0) addHint(lineNo, 'pop0', 'critical', 'list.insert(0, x) shifts the entire list (O(n)). Use collections.deque.appendleft().');
+        } else if (LIN_METHODS.has(name)) {
+          cv[21] = 1;
+          if (depthVal > 0) addHint(lineNo, 'index', 'warning', `Calling .${name}() inside a loop scans linearly (~O(n^2)). Index values in a dict or set.`);
+        } else if (HASH_NAMES.has(name)) {
+          cv[24] = 1;
+        } else if (LOG_NAMES.has(name)) {
+          cv[25] = 1;
+        } else if (AGG_NAMES.has(name)) {
+          cv[32] = 1;
+          if (depthVal > 0 && /\[/.test(args)) cv[27] = 1;
+        } else if ((name === 'append' || name === 'extend' || name === 'join') && depthVal > 0) {
+          cv[26] = 1;
+        } else if (inFn && name === inFn && !base) {
+          const info = funcs[inFn] || { calls: 0, divArgs: 0 };
+          if (info.calls >= 2 && info.divArgs < 2) {
+            if (hasMemo) cv[31] = 1; else cv[30] = 1;
+          } else if (info.divArgs >= 1) {
+            cv[29] = 1;
+          } else {
+            cv[28] = 1;
+          }
+          if (hasMemo) cv[31] = 1;
+        }
+        pushNode(cv, lineNo);
+      }
+    }
 
     const loopBraceStack = [];
     lines.forEach((raw, idx) => {
       const lineNo = idx + 1;
       const trimmed = raw.trim();
-      if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith('//') || trimmed.startsWith('import ') || trimmed.startsWith('from ')) return;
-      if (lang !== 'python' && /^[};]+$/.test(trimmed)) {
+      if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith('//') || trimmed.startsWith('@') || trimmed.startsWith('import ') || trimmed.startsWith('from ')) return;
+
+      if (lang === 'python') {
+        const indent = raw.search(/\S/);
+        while (indentStack.length > 0 && indentStack[indentStack.length - 1].indent >= indent) indentStack.pop();
+        const loopDepth = indentStack.filter((s) => s.isLoop && !s.isConst).length;
+
+        if (/^def\s+/.test(trimmed)) {
+          const v = new Array(36).fill(0);
+          v[0] = 1;
+          curFunc = trimmed.match(/^def\s+([a-zA-Z_]\w*)/)?.[1] || null;
+          const info = funcs[curFunc] || { calls: 0, divArgs: 0 };
+          if (info.calls >= 2) {
+            if (info.divArgs >= 2) v[29] = 1;
+            else if (!hasMemo) {
+              v[30] = 1;
+              addHint(lineNo, 'exp_rec', 'critical', `Branching recursion in \`${curFunc}\` without memoization scales exponentially (~O(2^n)).`);
+            }
+          } else if (info.calls === 1) {
+            if (info.divArgs >= 1) v[29] = 1; else v[28] = 1;
+          }
+          if (hasMemo) v[31] = 1;
+          v[11] = Math.min(1, loopDepth / 4);
+          pushNode(v, lineNo);
+          return;
+        }
+        if (/^for\b/.test(trimmed)) {
+          const isConst = /range\(\s*\d+(?:\s*,\s*\d+){0,2}\s*\)/.test(trimmed);
+          const nextDepth = isConst ? loopDepth : loopDepth + 1;
+          if (!isConst) maxLoopDepth = Math.max(maxLoopDepth, nextDepth);
+          const v = new Array(36).fill(0);
+          v[1] = 1; v[13] = isConst ? 0 : 1; v[14] = isConst ? 1 : 0; v[35] = isConst ? 1 : 0;
+          if (/\[[^\]]*:[^\]]*\]/.test(trimmed)) v[15] = 1;
+          v[11] = Math.min(1, nextDepth / 4);
+          indentStack.push({ indent, isLoop: true, isConst });
+          pushNode(v, lineNo);
+          if (!isConst && nextDepth >= 3) addHint(lineNo, 'triple', 'critical', 'Triple-nested loop detected (~O(n^3)).');
+          const iterExpr = trimmed.replace(/^for\s+.*?\bin\s+/, '').replace(/:\s*$/, '');
+          emitPythonCalls(iterExpr, lineNo, nextDepth, curFunc);
+          return;
+        }
+        if (/^while\b/.test(trimmed)) {
+          const bodyLines = [];
+          for (let j = idx + 1; j < lines.length; j++) {
+            const bt = lines[j].trim();
+            if (!bt || bt.startsWith('#')) continue;
+            if (lines[j].search(/\S/) <= indent) break;
+            bodyLines.push(bt);
+          }
+          const bodyTxt = bodyLines.join('\n');
+          const halving = /\/\/=\s*2|>>=\s*1|\/\/\s*2|\/=\s*2|<<=\s*1|\*=\s*2/.test(bodyTxt);
+          const linear = !halving && (/[+\-]=|[+\-]\s*1\b/.test(bodyTxt));
+          if (halving) hasHalvingAny = true;
+          const nextDepth = halving ? loopDepth : loopDepth + 1;
+          if (!halving) maxLoopDepth = Math.max(maxLoopDepth, nextDepth);
+          const v = new Array(36).fill(0);
+          v[2] = 1; v[16] = halving ? 1 : 0; v[17] = linear ? 1 : 0; v[13] = halving ? 0 : 1;
+          v[11] = Math.min(1, nextDepth / 4);
+          indentStack.push({ indent, isLoop: true, isConst: halving });
+          pushNode(v, lineNo);
+          const condExpr = trimmed.replace(/^while\s+/, '').replace(/:\s*$/, '');
+          emitPythonCalls(condExpr, lineNo, nextDepth, curFunc);
+          return;
+        }
+        if (/^if\b|^elif\b/.test(trimmed)) {
+          const v = new Array(36).fill(0);
+          v[4] = 1; v[11] = Math.min(1, loopDepth / 4);
+          pushNode(v, lineNo);
+          if (/\b(not\s+)?in\s+([a-zA-Z_]\w*)/.test(trimmed)) {
+            const cv = new Array(36).fill(0);
+            cv[9] = 1; cv[11] = Math.min(1, loopDepth / 4);
+            const cont = trimmed.match(/\bin\s+([a-zA-Z_]\w*)/)?.[1];
+            if (hashVars.has(cont)) cv[24] = 1;
+            else if (loopDepth > 0 && !/\bin\s+[\[(][^\]\)]{0,20}[\])]/.test(trimmed)) {
+              cv[19] = 1;
+              addHint(lineNo, 'in_list', 'critical', `Linear membership scan \`in ${cont}\` inside loop (~O(n^2)). Convert \`${cont}\` to a \`set\`.`);
+            }
+            pushNode(cv, lineNo);
+          }
+          emitPythonCalls(trimmed, lineNo, loopDepth, curFunc);
+          return;
+        }
+        if (/^return\b/.test(trimmed)) {
+          const v = new Array(36).fill(0);
+          v[5] = 1; v[11] = Math.min(1, loopDepth / 4);
+          pushNode(v, lineNo);
+          emitPythonCalls(trimmed.slice(6), lineNo, loopDepth, curFunc);
+          return;
+        }
+        if (/\+=|-=|\*=|\/\/=|\/=/.test(trimmed)) {
+          const v = new Array(36).fill(0);
+          v[8] = 1; v[11] = Math.min(1, loopDepth / 4);
+          const lhs = trimmed.split(/\+=|-=|\*=|\/\/=|\/=/)[0].trim();
+          if (loopDepth > 0 && strVars.has(lhs) && /\+=/.test(trimmed)) {
+            v[22] = 1; v[26] = 1;
+            addHint(lineNo, 'str_add', 'warning', `String \`+=\` inside loop on \`${lhs}\` copies buffer repeatedly (~O(n^2)). Use list append and ''.join().`);
+          }
+          pushNode(v, lineNo);
+          emitPythonCalls(trimmed.split(/\+=|-=|\*=|\/\/=|\/=/).slice(1).join('='), lineNo, loopDepth, curFunc);
+          return;
+        }
+        if (/=/.test(trimmed) && !/==|!=|<=|>=/.test(trimmed)) {
+          const v = new Array(36).fill(0);
+          v[6] = 1; v[11] = Math.min(1, loopDepth / 4);
+          const rhs = trimmed.split('=').slice(1).join('=').trim();
+          if (loopDepth > 0 && /^[\[{]/.test(rhs)) v[26] = 1;
+          if (loopDepth > 0 && /\[[^\]]*:[^\]]*\]/.test(rhs)) {
+            v[27] = 1;
+            addHint(lineNo, 'slice', 'warning', 'Slicing inside a loop allocates an O(n) copy each iteration.');
+          }
+          pushNode(v, lineNo);
+          if (/\[[^\]]*:[^\]]*\]/.test(rhs)) {
+            const sv = new Array(36).fill(0);
+            sv[10] = 1; if (loopDepth > 0) sv[27] = 1; sv[11] = Math.min(1, loopDepth / 4);
+            pushNode(sv, lineNo);
+          }
+          emitPythonCalls(rhs, lineNo, loopDepth, curFunc);
+          return;
+        }
+        if (/\(/.test(trimmed)) {
+          emitPythonCalls(trimmed, lineNo, loopDepth, curFunc);
+        }
+        return;
+      }
+
+      if (/^[};]+$/.test(trimmed)) {
         const closes = (trimmed.match(/\}/g) || []).length;
         braceDepth = Math.max(0, braceDepth - closes);
         while (loopBraceStack.length > 0 && braceDepth < loopBraceStack[loopBraceStack.length - 1]) loopBraceStack.pop();
         return;
       }
-
-      let loopDepth = 0;
-      if (lang === 'python') {
-        const indent = raw.search(/\S/);
-        while (indentStack.length > 0 && indentStack[indentStack.length - 1].indent >= indent) indentStack.pop();
-        loopDepth = indentStack.filter((s) => s.isLoop && !s.isConst).length;
-      } else {
-        loopDepth = loopBraceStack.length;
-      }
-
+      const loopDepth = loopBraceStack.length;
       const vec = new Array(36).fill(0);
-      if ((lang === 'python' && /^def\s+/.test(trimmed)) || (lang !== 'python' && /^(function\s+\w+|(?:int|void|long|double|boolean|String|auto)\s+\w+\s*\()/.test(trimmed))) {
-        vec[0] = 1;
-        curFunc = trimmed.match(/^def\s+([a-zA-Z_]\w*)/)?.[1];
-        const info = funcs[curFunc] || { calls: 0, divArgs: 0 };
-        if (info.calls >= 2) {
-          if (info.divArgs >= 2) vec[29] = 1;
-          else if (!hasMemo) {
-            vec[30] = 1;
-            addHint(lineNo, 'exp_rec', 'critical', `Branching recursion in \`${curFunc}\` without memoization scales exponentially (~O(2^n)).`);
-          }
-        } else if (info.calls === 1) {
-          if (info.divArgs >= 1) vec[29] = 1; else vec[28] = 1;
-        }
-        if (hasMemo) vec[31] = 1;
-      } else if (/^(for|for\s*\()\b/.test(trimmed)) {
-        vec[1] = 1;
-        const isConst = lang === 'python' && /range\(\s*\d+\s*\)/.test(trimmed);
-        vec[13] = isConst ? 0 : 1; vec[14] = isConst ? 1 : 0; vec[35] = isConst ? 1 : 0;
-        if (lang === 'python') indentStack.push({ indent: raw.search(/\S/), isLoop: true, isConst });
-        else if (!isConst) loopBraceStack.push(braceDepth + 1);
-        if (!isConst) maxLoopDepth = Math.max(maxLoopDepth, loopDepth + 1);
-        if (!isConst && loopDepth + 1 >= 3) addHint(lineNo, 'triple', 'critical', 'Triple-nested loop detected (~O(n^3)).');
-      } else if (/^while\s*[\s(]/.test(trimmed)) {
-        vec[2] = 1;
-        const ahead = lines.slice(idx + 1, idx + 8).join('\n');
-        const halving = /\/\/=\s*2|>>=\s*1|\/\/\s*2|\/=\s*2/.test(ahead);
-        if (halving) hasHalvingAny = true;
-        vec[16] = halving ? 1 : 0; vec[17] = halving ? 0 : 1; vec[13] = halving ? 0 : 1;
-        if (lang === 'python') indentStack.push({ indent: raw.search(/\S/), isLoop: true, isConst: halving });
-        else if (!halving) loopBraceStack.push(braceDepth + 1);
-        if (!halving) maxLoopDepth = Math.max(maxLoopDepth, loopDepth + 1);
-      } else if (/^if[\s(]/.test(trimmed)) vec[4] = 1;
+      if (/^(function\s+\w+|(?:int|void|long|double|boolean|String|auto)\s+\w+\s*\()/.test(trimmed)) vec[0] = 1;
+      else if (/^for\s*\(/.test(trimmed)) { vec[1] = 1; vec[13] = 1; loopBraceStack.push(braceDepth + 1); maxLoopDepth = Math.max(maxLoopDepth, loopDepth + 1); }
+      else if (/^while\s*\(/.test(trimmed)) { vec[2] = 1; vec[13] = 1; loopBraceStack.push(braceDepth + 1); maxLoopDepth = Math.max(maxLoopDepth, loopDepth + 1); }
+      else if (/^if[\s(]/.test(trimmed)) vec[4] = 1;
       else if (/^return\b/.test(trimmed)) vec[5] = 1;
-      else if (/\+=/.test(trimmed)) {
-        vec[8] = 1;
-        const lhs = trimmed.split('+=')[0].trim();
-        if (loopDepth > 0 && strVars.has(lhs)) {
-          vec[22] = 1; vec[26] = 1;
-          addHint(lineNo, 'str_add', 'warning', `String \`+=\` inside loop on \`${lhs}\` copies buffer repeatedly (~O(n^2)).`);
-        }
-      } else if (/=/.test(trimmed) && !/==|!=|<=|>=/.test(trimmed)) vec[6] = 1;
-
-      if (lang !== 'python') {
-        const opens = (trimmed.match(/\{/g) || []).length;
-        const closes = (trimmed.match(/\}/g) || []).length;
-        braceDepth += opens - closes;
-        while (loopBraceStack.length > 0 && braceDepth < loopBraceStack[loopBraceStack.length - 1]) loopBraceStack.pop();
-      }
-
-      if (lang === 'python' && /\b(not\s+)?in\s+([a-zA-Z_]\w*)/.test(trimmed)) {
-        vec[9] = 1;
-        const cont = trimmed.match(/\bin\s+([a-zA-Z_]\w*)/)?.[1];
-        if (hashVars.has(cont)) vec[24] = 1;
-        else if (loopDepth > 0 && /^if\s+/.test(trimmed)) {
-          vec[19] = 1;
-          addHint(lineNo, 'in_list', 'critical', `Linear membership scan \`in ${cont}\` inside loop (~O(n^2)). Convert to a \`set\`.`);
-        }
-      }
-      if (lang !== 'python' && /\.(includes|contains)\s*\(/.test(trimmed) && loopDepth > 0) {
-        const cont = trimmed.match(/([a-zA-Z_]\w*)\.(includes|contains)\s*\(/)?.[1];
-        if (!hashVars.has(cont)) {
-          vec[9] = 1; vec[19] = 1;
-          addHint(lineNo, 'in_list', 'critical', `Linear \`.includes()/.contains()\` scan on \`${cont}\` inside loop (~O(n^2)). Use a Set/HashSet.`);
-        }
-      }
-      if (/\.(pop\(\s*0\s*\)|insert\(\s*0|shift\(\s*\))/.test(trimmed)) {
-        vec[7] = 1; vec[20] = 1;
-        if (loopDepth > 0) addHint(lineNo, 'pop0', 'critical', 'Front removal (`pop(0)` / `shift()`) shifts remaining items (O(n) per step). Use deque/head index.');
-      }
-      if (/\.(index|count|remove)\(/.test(trimmed)) {
-        vec[7] = 1; vec[21] = 1;
-        if (loopDepth > 0) addHint(lineNo, 'index', 'warning', 'Linear scan method inside loop (~O(n^2)). Prebuild a hash map.');
-      }
-      if (/\b(sorted\(|\.sort\(|std::sort|Arrays\.sort)/.test(trimmed)) {
-        vec[7] = 1; vec[23] = 1;
-        if (loopDepth > 0) addHint(lineNo, 'sort_loop', 'critical', 'Sorting inside a loop multiplies work to O(n^2 log n).');
-      }
-      if (loopDepth > 0 && /\.append\(|\.push\(|\.add\(|\.extend\(/.test(trimmed)) { vec[7] = 1; vec[26] = 1; }
-      if (loopDepth > 0 && lang === 'python' && /\[[^\]]*:[^\]]*\]/.test(trimmed)) {
-        vec[10] = 1; vec[27] = 1;
-        addHint(lineNo, 'slice', 'warning', 'Slicing inside a loop allocates an O(n) copy each iteration.');
-      }
-      if (curFunc && new RegExp(`\\b${curFunc}\\s*\\(`).test(trimmed) && !/^def\s+/.test(trimmed)) {
-        const info = funcs[curFunc] || { calls: 0, divArgs: 0 };
-        vec[7] = 1;
-        if (info.calls >= 2 && info.divArgs < 2 && !hasMemo) vec[30] = 1;
-        else if (info.divArgs >= 1) vec[29] = 1;
-        else vec[28] = 1;
-        if (hasMemo) vec[31] = 1;
-      }
-
+      else if (/\+=/.test(trimmed)) vec[8] = 1;
+      else if (/=/.test(trimmed) && !/==|!=|<=|>=/.test(trimmed)) vec[6] = 1;
+      braceDepth += (trimmed.match(/\{/g) || []).length - (trimmed.match(/\}/g) || []).length;
+      while (loopBraceStack.length > 0 && braceDepth < loopBraceStack[loopBraceStack.length - 1]) loopBraceStack.pop();
+      if (/\.(includes|contains)\s*\(/.test(trimmed) && loopDepth > 0) { vec[9] = 1; vec[19] = 1; }
+      if (/\.(pop\(\s*0\s*\)|insert\(\s*0|shift\(\s*\))/.test(trimmed)) { vec[7] = 1; vec[20] = 1; }
       vec[11] = Math.min(1, loopDepth / 4);
-      records.push({ vec, lineNo });
+      pushNode(vec, lineNo);
     });
 
     if (records.length === 0) records.push({ vec: new Array(36).fill(0), lineNo: 1 });
@@ -461,6 +551,58 @@
     { s: 10.0, lbl: '10 s' },
   ];
   let activeCode = '';
+  let lastOpt = { changed: false };
+  let undoState = null;
+  let editing = false;
+
+  const fmtBigO = (s) => String(s || '').replace('^2', '²').replace('^3', '³').replace('^n', 'ⁿ');
+
+  function setEditorMode(on) {
+    editing = on;
+    const box = document.getElementById('codeBox');
+    const ed = document.getElementById('codeEditor');
+    const btn = document.getElementById('editBtn');
+    if (!box || !ed || !btn) return;
+    if (on) {
+      ed.value = activeCode;
+      box.hidden = true;
+      ed.hidden = false;
+      btn.setAttribute('aria-pressed', 'true');
+      btn.textContent = 'Heatmap';
+      ed.focus();
+    } else {
+      activeCode = ed.value || activeCode;
+      ed.hidden = true;
+      box.hidden = false;
+      btn.setAttribute('aria-pressed', 'false');
+      btn.textContent = 'Edit code';
+    }
+  }
+
+  function encodeShareHash(code, budgetIdx) {
+    try {
+      const bytes = new TextEncoder().encode(code);
+      let bin = '';
+      bytes.forEach((b) => { bin += String.fromCharCode(b); });
+      const b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      return `#c=${b64}&b=${budgetIdx}`;
+    } catch { return ''; }
+  }
+
+  function decodeShareHash() {
+    try {
+      const h = location.hash || '';
+      const cm = h.match(/(?:^|[#&])c=([A-Za-z0-9\-_]+)/);
+      if (!cm) return null;
+      const b64 = cm[1].replace(/-/g, '+').replace(/_/g, '/');
+      const pad = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+      const bin = atob(pad);
+      const bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
+      const code = new TextDecoder().decode(bytes);
+      const bm = h.match(/(?:^|[#&])b=([012])/);
+      return { code, budgetIdx: bm ? Number(bm[1]) : 1 };
+    } catch { return null; }
+  }
 
   function renderCurveSvg(alpha, loA, hiA, logC, budgetIdx, fileName) {
     const b = BUDGETS[budgetIdx] || BUDGETS[1];
@@ -583,11 +725,45 @@
     document.getElementById('vAlpha').innerHTML = `${alpha.toFixed(2)} <small class="ci">90% CI [${loA.toFixed(2)}, ${hiA.toFixed(2)}]</small>`;
     document.getElementById('vBeta').innerHTML = `${out.beta.toFixed(2)} <small class="ci">90% CI [${loB.toFixed(2)}, ${hiB.toFixed(2)}]</small>`;
     document.getElementById('vHint').textContent = ext.hints.length > 0
-      ? `L${ext.hints[0].line}: ${ext.hints[0].message}`
+      ? `L${ext.hints[0].line}: ${String(ext.hints[0].message).replace(/`/g, '')}`
       : 'No hidden quadratic or exponential trap detected.';
 
+    lastOpt = autoOptimize(code, currentLang);
+    const fixBtn = document.getElementById('fixToggleBtn');
+    const undoBtn = document.getElementById('undoFixBtn');
+    const fixPanel = document.getElementById('fixDiffPanel');
+    const fixDelta = document.getElementById('fixDelta');
+    if (fixBtn && fixPanel) {
+      if (lastOpt.changed) {
+        fixBtn.hidden = false;
+        const afterExt = extractFeatures(lastOpt.optimizedCode, currentLang);
+        const afterOut = forwardCliffNet(afterExt.features);
+        const cleanFix = String(lastOpt.fixes[0] || '').replace(/`/g, '');
+        document.getElementById('fixSummary').textContent = `${cleanFix} (${fmtBigO(out.bigO)} -> ${fmtBigO(afterOut.bigO)})`;
+        document.getElementById('fixDiffCode').innerHTML = lastOpt.diff.map((ln) => {
+          const cls = ln.startsWith('+') && !ln.startsWith('+++') ? 'd-add' : ln.startsWith('-') && !ln.startsWith('---') ? 'd-del' : 'd-ctx';
+          return `<span class="${cls}">${esc(ln)}</span>`;
+        }).join('');
+      } else {
+        fixBtn.hidden = true;
+        fixBtn.setAttribute('aria-expanded', 'false');
+        fixBtn.textContent = 'View fix';
+        fixPanel.hidden = true;
+      }
+    }
+    if (undoBtn && fixDelta) {
+      if (undoState && undoState.afterCode === code) {
+        undoBtn.hidden = false;
+        fixDelta.hidden = false;
+        fixDelta.textContent = `Applied fix: ${fmtBigO(undoState.beforeBigO)} -> ${fmtBigO(out.bigO)} (α ${undoState.beforeAlpha.toFixed(2)} -> ${alpha.toFixed(2)})`;
+      } else {
+        undoBtn.hidden = true;
+        fixDelta.hidden = true;
+      }
+    }
+
     const sm = computeStaticMetrics(code);
-    const depth = /triple_sum/.test(code) ? 3 : (ext.hints.length ? 2 : 1);
+    const depth = ext.maxLoopDepth;
     document.getElementById('metrics').innerHTML = [
       ['Cyclomatic', `${sm.cc}`, 'McCabe'],
       ['Cognitive', `${sm.cog}`, `nesting depth ${depth}`],
@@ -640,6 +816,8 @@
       b.addEventListener('click', () => {
         row.querySelectorAll('.scn-tab').forEach((x) => x.setAttribute('aria-selected', 'false'));
         b.setAttribute('aria-selected', 'true');
+        undoState = null;
+        if (editing) setEditorMode(false);
         activeCode = pr.code;
         analyzeAndRender();
       });
@@ -974,7 +1152,69 @@
     const lmm = document.getElementById('lmMeta');
     if (lmm) lmm.textContent = `${LM.n_heads}-head causal · ${(LM.vocab_size || (LM.vocab ? LM.vocab.length : 189))}-token vocab · greedy decode`;
 
-    document.getElementById('runBtn')?.addEventListener('click', analyzeAndRender);
+    document.getElementById('runBtn')?.addEventListener('click', () => {
+      if (editing) setEditorMode(false);
+      analyzeAndRender();
+    });
+    document.getElementById('editBtn')?.addEventListener('click', () => {
+      if (editing) { setEditorMode(false); analyzeAndRender(); }
+      else setEditorMode(true);
+    });
+    document.getElementById('codeEditor')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const el = e.target;
+        const start = el.selectionStart, end = el.selectionEnd;
+        el.value = el.value.slice(0, start) + '    ' + el.value.slice(end);
+        el.selectionStart = el.selectionEnd = start + 4;
+      } else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        setEditorMode(false);
+        document.querySelectorAll('#scnTabs .scn-tab').forEach((x) => x.setAttribute('aria-selected', 'false'));
+        undoState = null;
+        analyzeAndRender();
+      }
+    });
+    document.getElementById('codeEditor')?.addEventListener('input', () => {
+      document.querySelectorAll('#scnTabs .scn-tab').forEach((x) => x.setAttribute('aria-selected', 'false'));
+      undoState = null;
+    });
+    document.getElementById('shareBtn')?.addEventListener('click', async () => {
+      const code = editing ? (document.getElementById('codeEditor')?.value || activeCode) : activeCode;
+      const hash = encodeShareHash(code, activeBudgetIdx);
+      if (!hash) return;
+      const shareUrl = `${location.origin}${location.pathname}${hash}`;
+      try { history.replaceState(null, '', hash); } catch {}
+      try { await navigator.clipboard.writeText(shareUrl); } catch {}
+      const btn = document.getElementById('shareBtn');
+      if (btn) { btn.textContent = 'Link copied'; setTimeout(() => { btn.textContent = 'Share link'; }, 1400); }
+    });
+    document.getElementById('fixToggleBtn')?.addEventListener('click', () => {
+      const panel = document.getElementById('fixDiffPanel');
+      const btn = document.getElementById('fixToggleBtn');
+      if (!panel || !btn) return;
+      const open = panel.hidden;
+      panel.hidden = !open;
+      btn.setAttribute('aria-expanded', String(open));
+      btn.textContent = open ? 'Hide fix' : 'View fix';
+    });
+    document.getElementById('applyFixBtn')?.addEventListener('click', () => {
+      if (!lastOpt || !lastOpt.changed) return;
+      const curBigO = document.getElementById('vBig')?.textContent || '';
+      const curAlpha = parseFloat(document.getElementById('vAlpha')?.textContent || '0') || 0;
+      undoState = { beforeCode: activeCode, afterCode: lastOpt.optimizedCode, beforeBigO: curBigO, beforeAlpha: curAlpha };
+      activeCode = lastOpt.optimizedCode;
+      if (editing) setEditorMode(false);
+      document.getElementById('fixDiffPanel').hidden = true;
+      analyzeAndRender();
+    });
+    document.getElementById('undoFixBtn')?.addEventListener('click', () => {
+      if (!undoState) return;
+      activeCode = undoState.beforeCode;
+      undoState = null;
+      if (editing) setEditorMode(false);
+      analyzeAndRender();
+    });
     document.querySelectorAll('#budgetTools button').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('#budgetTools button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
@@ -985,6 +1225,13 @@
     });
 
     renderPresets();
+    const shared = decodeShareHash();
+    if (shared && shared.code.trim()) {
+      activeCode = shared.code;
+      activeBudgetIdx = shared.budgetIdx;
+      document.querySelectorAll('#scnTabs .scn-tab').forEach((x) => x.setAttribute('aria-selected', 'false'));
+      document.querySelectorAll('#budgetTools button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.b) === activeBudgetIdx)));
+    }
     analyzeAndRender();
     loadBenchmarks();
   }
